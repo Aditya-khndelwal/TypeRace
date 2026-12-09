@@ -3,6 +3,8 @@ import { Text } from '../models/Text.model.js';
 import { PersonalBest } from '../models/PersonalBest.model.js';
 import { KeyStat } from '../models/KeyStat.model.js';
 import { Keystroke } from '../models/Keystroke.model.js';
+import { Race } from '../models/Race.model.js';
+import { ApiError } from '../utils/ApiError.js';
 
 function roundOneDecimal(value) {
   return Math.round(value * 10) / 10;
@@ -148,4 +150,86 @@ export async function applyRace(entry) {
     isNewPersonalBest,
     isNewTextTopRun,
   };
+}
+
+/**
+ * Returns KPIs, WPM/accuracy trend series, and recent races for a username.
+ */
+export async function getUserStatsProfile(username, { limit = 20 } = {}) {
+  const user = await User.findOne({ username })
+    .select('username role isBanned stats createdAt')
+    .lean();
+
+  if (!user) {
+    throw new ApiError(404, 'USER_NOT_FOUND', 'User not found');
+  }
+
+  const safeLimit = Math.min(50, Math.max(1, Number.parseInt(limit, 10) || 20));
+  const races = await Race.find({ 'participants.userId': user._id })
+    .sort({ startAt: -1 })
+    .limit(safeLimit)
+    .populate('textId', 'mode source length difficulty')
+    .lean();
+
+  const userIdStr = user._id.toString();
+  const recentRaces = races.map((race) => {
+    const me = (race.participants || []).find(
+      (p) => p.userId && p.userId.toString() === userIdStr
+    );
+    return {
+      raceId: race._id.toString(),
+      textId: race.textId?._id ? race.textId._id.toString() : String(race.textId || ''),
+      mode: race.mode || race.textId?.mode || 'QUOTE',
+      source: race.textId?.source || 'Community',
+      startAt: race.startAt,
+      endedAt: race.endedAt,
+      place: me?.place ?? null,
+      netWpm: me?.netWpm ?? 0,
+      grossWpm: me?.grossWpm ?? 0,
+      acc: me?.acc ?? 0,
+      timeMs: me?.timeMs ?? 0,
+      dnf: Boolean(me?.dnf),
+      flagged: Boolean(me?.flagged),
+    };
+  });
+
+  const trendSeries = [...recentRaces]
+    .reverse()
+    .filter((r) => !r.dnf && !r.flagged)
+    .map((r) => ({
+      raceId: r.raceId,
+      date: r.startAt,
+      netWpm: r.netWpm,
+      acc: r.acc,
+      mode: r.mode,
+    }));
+
+  return {
+    user: {
+      id: userIdStr,
+      username: user.username,
+      role: user.role,
+      isBanned: Boolean(user.isBanned),
+      createdAt: user.createdAt,
+    },
+    kpis: user.stats || { races: 0, avgWpm: 0, bestWpm: 0, avgAcc: 0 },
+    trendSeries,
+    recentRaces,
+  };
+}
+
+/**
+ * Returns per-key press counts, error counts, and error rate (%) sorted weakest-first.
+ */
+export async function getUserWeakKeys(userId) {
+  const rows = await KeyStat.find({ userId }).lean();
+  return rows
+    .map((row) => ({
+      key: row.key,
+      presses: row.presses || 0,
+      errors: row.errors || 0,
+      errorRate:
+        row.presses > 0 ? Math.round(((row.errors || 0) / row.presses) * 1000) / 10 : 0,
+    }))
+    .sort((a, b) => b.errorRate - a.errorRate || b.errors - a.errors);
 }

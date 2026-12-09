@@ -9,6 +9,8 @@ import authRoutes from './routes/auth.routes.js';
 import practiceRoutes from './routes/practice.routes.js';
 import textsRoutes from './routes/texts.routes.js';
 import adminRoutes from './routes/admin.routes.js';
+import usersRoutes from './routes/users.routes.js';
+import racesRoutes from './routes/races.routes.js';
 
 export function createApp({ testRoutes } = {}) {
   const app = express();
@@ -37,6 +39,8 @@ export function createApp({ testRoutes } = {}) {
   app.use('/api/v1/practice', practiceRoutes);
   app.use('/api/v1/texts', textsRoutes);
   app.use('/api/v1/admin', adminRoutes);
+  app.use('/api/v1/users', usersRoutes);
+  app.use('/api/v1/races', racesRoutes);
 
   if (typeof testRoutes === 'function') {
     testRoutes(app);
