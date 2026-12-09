@@ -1,5 +1,5 @@
 # STATUS (AI refreshes this from a repo audit at every session start)
-Last audit: 2026-12-09 15:56 IST by C Overall: 17/59 tasks (3 partial)
+Last audit: 2026-12-09 15:56 IST by D Overall: 18/59 tasks (2 partial)
 
 | Stage | Owner | Task | Status (TODO/PARTIAL/DONE/BLOCKED) | Evidence / branch / note |
 |-------|-------|------|-------------------------------------|--------------------------|
@@ -19,7 +19,7 @@ Last audit: 2026-12-09 15:56 IST by C Overall: 17/59 tasks (3 partial)
 | 3 | B | 3.2 | DONE | stage-3/scoring-engine merged to main; scoring.test.js (7/7) incl. Neha case pass |
 | 3 | B | 3.3 | DONE | stage-3/batch-ingestion merged to main; createTracker + batch.test.js (5/5) pass |
 | 3 | B | 3.4 | DONE | stage-3/batch-ingestion merged to main; createSocketRateLimiter + series/keyStats verified |
-| 3 | B | 3.5 | PARTIAL | stage-3/practice-route merged to main; practice.test.js (3/3) passes; waiting on D to mount in app.js (REQUESTS.md) |
+| 3 | B | 3.5 | DONE | stage-3/practice-route merged; mounted in app.js per REQUESTS.md; practice.test.js (3/3) pass |
 | 4 | C | 4.1 | DONE | stage-4/typing-area merged to main; TypingArea + TypingArea.test.jsx (2/2), lint, build pass |
 | 4 | C | 4.2 | DONE | stage-4/use-typing merged to main; useTyping.js + useTyping.test.js (2/2) + lint pass |
 | 4 | C | 4.3 | DONE | stage-4/integrity-capture merged to main; paste block + blur/focus callbacks tested (3/3) |
