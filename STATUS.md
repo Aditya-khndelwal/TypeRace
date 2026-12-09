@@ -1,11 +1,11 @@
 # STATUS (AI refreshes this from a repo audit at every session start)
-Last audit: 2026-12-09 14:58 IST by D Overall: 2/59 tasks
+Last audit: 2026-12-09 15:00 IST by D Overall: 3/59 tasks
 
 | Stage | Owner | Task | Status (TODO/PARTIAL/DONE/BLOCKED) | Evidence / branch / note |
 |-------|-------|------|-------------------------------------|--------------------------|
 | 1 | D | 1.1 | DONE | stage-1/monorepo-scaffold merged to main; lint/test/build pass |
 | 1 | D | 1.2 | DONE | stage-1/server-core merged to main; health.test.js (3/3) + lint pass |
-| 1 | D | 1.3 | TODO | Not started (depends on 1.1) |
+| 1 | D | 1.3 | DONE | stage-1/models merged to main; 8 models + required indexes verified |
 | 1 | D | 1.4 | TODO | Not started (depends on 1.2, 1.3) |
 | 1 | D | 1.5 | TODO | Not started (depends on 1.3, 1.4) |
 | 1 | D | 1.6 | TODO | Not started (depends on 1.1) |
