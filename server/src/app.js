@@ -5,6 +5,7 @@ import mongoSanitize from 'express-mongo-sanitize';
 import { env } from './config/env.js';
 import { authRateLimiter } from './middlewares/rateLimit.middleware.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
+import authRoutes from './routes/auth.routes.js';
 
 export function createApp({ testRoutes } = {}) {
   const app = express();
@@ -29,7 +30,7 @@ export function createApp({ testRoutes } = {}) {
     });
   });
 
-  app.use('/api/v1/auth', authRateLimiter);
+  app.use('/api/v1/auth', authRateLimiter, authRoutes);
 
   if (typeof testRoutes === 'function') {
     testRoutes(app);
