@@ -1,0 +1,20 @@
+{
+  "name": "typerace-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TypeRace - Multiplayer Typing Arena (PS 03)",
+  "scripts": {
+    "dev": "concurrently -n server,client -c cyan,magenta \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix client run build",
+    "lint": "npm --prefix server run lint && npm --prefix client run lint",
+    "format": "prettier --write \"**/*.{js,jsx,json,md,css}\"",
+    "test": "npm --prefix server test && npm --prefix client test",
+    "seed": "npm --prefix server run seed"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "prettier": "^3.5.3"
+  }
+}
