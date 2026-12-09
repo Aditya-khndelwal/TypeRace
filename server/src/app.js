@@ -7,6 +7,8 @@ import { authRateLimiter } from './middlewares/rateLimit.middleware.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
 import authRoutes from './routes/auth.routes.js';
 import practiceRoutes from './routes/practice.routes.js';
+import textsRoutes from './routes/texts.routes.js';
+import adminRoutes from './routes/admin.routes.js';
 
 export function createApp({ testRoutes } = {}) {
   const app = express();
@@ -33,6 +35,8 @@ export function createApp({ testRoutes } = {}) {
 
   app.use('/api/v1/auth', authRateLimiter, authRoutes);
   app.use('/api/v1/practice', practiceRoutes);
+  app.use('/api/v1/texts', textsRoutes);
+  app.use('/api/v1/admin', adminRoutes);
 
   if (typeof testRoutes === 'function') {
     testRoutes(app);
