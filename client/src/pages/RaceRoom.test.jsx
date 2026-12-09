@@ -2,6 +2,7 @@ import React from 'react';
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import RaceRoom from './RaceRoom.jsx';
 
 if (!globalThis.ResizeObserver) {
@@ -55,11 +56,13 @@ describe('RaceRoom (Stage 7.6)', () => {
   it('walks WAITING -> COUNTDOWN -> RUNNING -> FINISHED with host controls and server results', () => {
     const socket = createMockSocket();
     render(
-      <RaceRoom
-        roomId="ROOM42"
-        socket={socket}
-        currentUser={{ id: 'u1', name: 'Neha', isGuest: false }}
-      />
+      <MemoryRouter initialEntries={['/race/ROOM42']}>
+        <RaceRoom
+          roomId="ROOM42"
+          socket={socket}
+          currentUser={{ id: 'u1', name: 'Neha', isGuest: false }}
+        />
+      </MemoryRouter>
     );
 
     expect(socket.emitted).toContainEqual({
@@ -154,5 +157,24 @@ describe('RaceRoom (Stage 7.6)', () => {
     expect(screen.getAllByText('70 WPM').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByTestId('verified-badge')).toBeInTheDocument();
     expect(screen.getByTestId('next-race-timer').textContent).toContain('8s');
+  });
+
+  it.each([
+    ['?mode=CODE', 'CODE'],
+    ['?mode=Hinglish', 'HINGLISH'],
+    ['?mode=invalid', 'QUOTE'],
+    ['', 'QUOTE'],
+  ])('joins quick race with validated mode for query %s', (query, expectedMode) => {
+    const socket = createMockSocket();
+    render(
+      <MemoryRouter initialEntries={[`/race/quick${query}`]}>
+        <RaceRoom roomId="quick" socket={socket} />
+      </MemoryRouter>
+    );
+
+    expect(socket.emitted).toContainEqual({
+      event: 'room:quick',
+      payload: { mode: expectedMode },
+    });
   });
 });
