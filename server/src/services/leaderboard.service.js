@@ -1,6 +1,5 @@
 import cron from 'node-cron';
-import { Race } from '../models/Race.model.js';
-import { PersonalBest } from '../models/PersonalBest.model.js';
+import { getSupabase } from '../config/db.js';
 import { TEXT_MODES } from './text.service.js';
 
 export const LEADERBOARD_PERIODS = ['daily', 'weekly', 'alltime'];
@@ -21,82 +20,63 @@ export function getPeriodStartDate(period, now = new Date()) {
   return null;
 }
 
-export function buildLeaderboardPipeline({ period = 'daily', mode, now = new Date() }) {
+/**
+ * Pure ranking helper over race & user rows (excludes flagged, dnf, guests, banned, and alltime < 10 races).
+ */
+export function computeLeaderboardRows({ races = [], users = [], period = 'daily', mode = null, now = new Date() }) {
   const since = getPeriodStartDate(period, now);
-  const raceMatch = {};
-  if (mode && TEXT_MODES.includes(mode)) {
-    raceMatch.mode = mode;
-  }
-  if (since) {
-    raceMatch.startAt = { $gte: since };
+  const sinceMs = since ? since.getTime() : null;
+  const userMap = new Map(users.map((u) => [String(u.id || u._id), u]));
+  const bestByUser = new Map();
+
+  for (const race of races) {
+    if (mode && TEXT_MODES.includes(mode) && race.mode !== mode) continue;
+    const startMs = new Date(race.start_at || race.startAt).getTime();
+    if (sinceMs !== null && startMs < sinceMs) continue;
+
+    for (const p of race.participants || []) {
+      if (!p.userId || p.flagged || p.dnf) continue;
+      const uid = String(p.userId);
+      const user = userMap.get(uid);
+      if (!user || user.is_banned || user.isBanned) continue;
+
+      const totalRaces = user.stats?.races || 0;
+      if (period === 'alltime' && totalRaces < ALLTIME_MIN_RACES) continue;
+
+      const prev = bestByUser.get(uid);
+      const netWpm = Number(p.netWpm) || 0;
+      const acc = Number(p.acc) || 0;
+      const timeMs = Number(p.timeMs) || Infinity;
+
+      const isBetter =
+        !prev ||
+        netWpm > prev.netWpm ||
+        (netWpm === prev.netWpm && acc > prev.acc) ||
+        (netWpm === prev.netWpm && acc === prev.acc && timeMs < prev.timeMs);
+
+      if (isBetter) {
+        bestByUser.set(uid, {
+          userId: uid,
+          username: user.username,
+          totalRaces,
+          races: totalRaces,
+          netWpm,
+          acc,
+          timeMs,
+          raceId: String(race.id || race._id),
+          mode: race.mode,
+          achievedAt: race.start_at || race.startAt,
+          racesInPeriod: (prev?.racesInPeriod || 0) + 1,
+        });
+      } else if (prev) {
+        prev.racesInPeriod += 1;
+      }
+    }
   }
 
-  const postUserMatch = {
-    'user.isBanned': { $ne: true },
-  };
-  if (period === 'alltime') {
-    postUserMatch['user.stats.races'] = { $gte: ALLTIME_MIN_RACES };
-  }
-
-  return [
-    { $match: raceMatch },
-    { $unwind: '$participants' },
-    {
-      $match: {
-        'participants.userId': { $ne: null },
-        'participants.flagged': { $ne: true },
-        'participants.dnf': { $ne: true },
-      },
-    },
-    {
-      $sort: {
-        'participants.netWpm': -1,
-        'participants.acc': -1,
-        'participants.timeMs': 1,
-      },
-    },
-    {
-      $group: {
-        _id: '$participants.userId',
-        netWpm: { $max: '$participants.netWpm' },
-        acc: { $first: '$participants.acc' },
-        raceId: { $first: '$_id' },
-        mode: { $first: '$mode' },
-        achievedAt: { $first: '$startAt' },
-        racesInPeriod: { $sum: 1 },
-      },
-    },
-    {
-      $lookup: {
-        from: 'users',
-        localField: '_id',
-        foreignField: '_id',
-        as: 'user',
-      },
-    },
-    { $unwind: '$user' },
-    { $match: postUserMatch },
-    {
-      $sort: {
-        netWpm: -1,
-        acc: -1,
-      },
-    },
-    {
-      $project: {
-        _id: 0,
-        userId: { $toString: '$_id' },
-        username: '$user.username',
-        totalRaces: '$user.stats.races',
-        netWpm: 1,
-        acc: 1,
-        raceId: { $toString: '$raceId' },
-        mode: 1,
-        achievedAt: 1,
-        racesInPeriod: 1,
-      },
-    },
-  ];
+  return Array.from(bestByUser.values()).sort(
+    (a, b) => b.netWpm - a.netWpm || b.acc - a.acc || a.timeMs - b.timeMs
+  );
 }
 
 export async function getLeaderboard({
@@ -113,8 +93,24 @@ export async function getLeaderboard({
   const safeLimit = Math.min(100, Math.max(1, Number.parseInt(limit, 10) || 20));
   const searchLower = typeof search === 'string' ? search.trim().toLowerCase() : '';
 
-  const pipeline = buildLeaderboardPipeline({ period: safePeriod, mode: safeMode });
-  const rawRows = await Race.aggregate(pipeline);
+  const supabase = getSupabase();
+  const since = getPeriodStartDate(safePeriod);
+
+  let raceQuery = supabase.from('races').select('*');
+  if (safeMode) raceQuery = raceQuery.eq('mode', safeMode);
+  if (since) raceQuery = raceQuery.gte('start_at', since.toISOString());
+
+  const [{ data: races }, { data: users }] = await Promise.all([
+    raceQuery,
+    supabase.from('users').select('id, username, is_banned, stats'),
+  ]);
+
+  const rawRows = computeLeaderboardRows({
+    races: races || [],
+    users: users || [],
+    period: safePeriod,
+    mode: safeMode,
+  });
 
   const ranked = rawRows.map((row, idx) => ({
     rank: idx + 1,
@@ -149,7 +145,6 @@ export async function getLeaderboard({
 
 export async function runDailyMaintenance() {
   lastMaintenanceAt = new Date();
-  await PersonalBest.ensureIndexes().catch(() => {});
   return { ranAt: lastMaintenanceAt };
 }
 

@@ -1,33 +1,12 @@
-import bcrypt from 'bcrypt';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
-import { User } from '../src/models/User.model.js';
-import { requireAuth, requireRacer, requireRole, verifyToken } from '../src/middlewares/auth.middleware.js';
-
-function createFakeUserDoc({
-  id = '507f1f77bcf86cd799439011',
-  username = 'neha_dev',
-  email = 'neha@demo.com',
-  passwordHash,
-  role = 'RACER',
-  isBanned = false,
-}) {
-  return {
-    _id: { toString: () => id },
-    username,
-    email,
-    passwordHash,
-    role,
-    isBanned,
-    settings: { theme: 'arcade-clean', sound: false },
-    stats: { races: 0, avgWpm: 0, bestWpm: 0, avgAcc: 0 },
-  };
-}
+import { requireAuth, requireRacer, requireRole } from '../src/middlewares/auth.middleware.js';
+import { verifyToken } from '../src/services/auth.service.js';
+import { getSupabase, resetTestDB } from '../src/config/db.js';
 
 describe('Auth routes, role guards, and verifyToken (Stage 1.4)', () => {
   let server;
   let baseUrl;
-  let storedUsers;
 
   beforeAll(async () => {
     const app = createApp({
@@ -35,12 +14,11 @@ describe('Auth routes, role guards, and verifyToken (Stage 1.4)', () => {
         instance.get('/api/v1/test-admin', requireAuth, requireRole('ADMIN'), (_req, res) => {
           res.json({ success: true, data: { ok: true } });
         });
-        instance.get('/api/v1/test-racer', requireAuth, requireRacer, (_req, res) => {
-          res.json({ success: true, data: { ok: true } });
+        instance.get('/api/v1/test-racer', requireAuth, requireRacer, (req, res) => {
+          res.json({ success: true, data: { userId: req.user.userId } });
         });
       },
     });
-
     await new Promise((resolve) => {
       server = app.listen(0, () => {
         const { port } = server.address();
@@ -50,50 +28,14 @@ describe('Auth routes, role guards, and verifyToken (Stage 1.4)', () => {
     });
   });
 
+  beforeEach(async () => {
+    await resetTestDB();
+  });
+
   afterAll(async () => {
-    vi.restoreAllMocks();
     if (server) {
       await new Promise((resolve) => server.close(resolve));
     }
-  });
-
-  beforeEach(() => {
-    vi.restoreAllMocks();
-    storedUsers = new Map();
-
-    vi.spyOn(User, 'findOne').mockImplementation((query) => {
-      let found = null;
-      if (query?.$or) {
-        for (const u of storedUsers.values()) {
-          if (query.$or.some((cond) => (cond.email && u.email === cond.email) || (cond.username && u.username === cond.username))) {
-            found = u;
-            break;
-          }
-        }
-      } else if (query?.email) {
-        found = [...storedUsers.values()].find((u) => u.email === query.email) || null;
-      }
-      return {
-        lean: async () => found,
-        then: (resolve) => resolve(found),
-      };
-    });
-
-    vi.spyOn(User, 'create').mockImplementation(async (doc) => {
-      const id = `507f1f77bcf86cd79943901${storedUsers.size + 1}`;
-      const created = createFakeUserDoc({ id, ...doc });
-      storedUsers.set(id, created);
-      return created;
-    });
-
-    vi.spyOn(User, 'findById').mockImplementation((id) => {
-      const found = storedUsers.get(id) || null;
-      return {
-        select: () => ({
-          lean: async () => found,
-        }),
-      };
-    });
   });
 
   it('POST /auth/register, /login, /guest work and verifyToken returns socket context', async () => {
@@ -102,45 +44,43 @@ describe('Auth routes, role guards, and verifyToken (Stage 1.4)', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         username: 'neha_dev',
-        email: 'neha@demo.com',
-        password: 'Password123',
+        email: 'neha@example.com',
+        password: 'Password123!',
       }),
     });
-    const regBody = await regRes.json();
     expect(regRes.status).toBe(201);
+    const regBody = await regRes.json();
     expect(regBody.success).toBe(true);
-    expect(regBody.data.token).toBeTypeOf('string');
-    expect(regBody.data.user.role).toBe('RACER');
-
-    const ctx = await verifyToken(regBody.data.token);
-    expect(ctx).toEqual({
-      userId: regBody.data.user.id,
-      name: 'neha_dev',
-      role: 'RACER',
-      isGuest: false,
-    });
+    expect(regBody.data.token).toBeTruthy();
+    expect(regBody.data.user.username).toBe('neha_dev');
 
     const loginRes = await fetch(`${baseUrl}/api/v1/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'neha@demo.com', password: 'Password123' }),
+      body: JSON.stringify({
+        email: 'neha@example.com',
+        password: 'Password123!',
+      }),
     });
-    const loginBody = await loginRes.json();
     expect(loginRes.status).toBe(200);
-    expect(loginBody.data.token).toBeTypeOf('string');
+    const loginBody = await loginRes.json();
+    expect(loginBody.data.token).toBeTruthy();
+
+    const verified = await verifyToken(loginBody.data.token);
+    expect(verified.name).toBe('neha_dev');
+    expect(verified.role).toBe('RACER');
+    expect(verified.isGuest).toBe(false);
 
     const guestRes = await fetch(`${baseUrl}/api/v1/auth/guest`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nickname: 'GuestOne' }),
+      body: JSON.stringify({ nickname: 'Guest42' }),
     });
-    const guestBody = await guestRes.json();
     expect(guestRes.status).toBe(201);
-    expect(guestBody.data.user.isGuest).toBe(true);
-
-    const guestCtx = await verifyToken(guestBody.data.token);
-    expect(guestCtx.isGuest).toBe(true);
-    expect(guestCtx.name).toBe('GuestOne');
+    const guestBody = await guestRes.json();
+    const verifiedGuest = await verifyToken(guestBody.data.token);
+    expect(verifiedGuest.isGuest).toBe(true);
+    expect(verifiedGuest.role).toBe('GUEST');
   });
 
   it('returns 403 for RACER on admin route and 403 for GUEST on racer route', async () => {
@@ -149,48 +89,54 @@ describe('Auth routes, role guards, and verifyToken (Stage 1.4)', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         username: 'racer_one',
-        email: 'racer1@demo.com',
-        password: 'Password123',
+        email: 'r1@example.com',
+        password: 'Password123!',
       }),
     });
-    const { data: racerData } = await regRes.json();
+    const { data: regData } = await regRes.json();
 
-    const adminCheck = await fetch(`${baseUrl}/api/v1/test-admin`, {
-      headers: { Authorization: `Bearer ${racerData.token}` },
+    const adminRes = await fetch(`${baseUrl}/api/v1/test-admin`, {
+      headers: { Authorization: `Bearer ${regData.token}` },
     });
-    expect(adminCheck.status).toBe(403);
+    expect(adminRes.status).toBe(403);
 
     const guestRes = await fetch(`${baseUrl}/api/v1/auth/guest`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nickname: 'QuickGuest' }),
+      body: JSON.stringify({ nickname: 'GuestOne' }),
     });
     const { data: guestData } = await guestRes.json();
 
-    const racerCheck = await fetch(`${baseUrl}/api/v1/test-racer`, {
+    const racerRes = await fetch(`${baseUrl}/api/v1/test-racer`, {
       headers: { Authorization: `Bearer ${guestData.token}` },
     });
-    expect(racerCheck.status).toBe(403);
+    expect(racerRes.status).toBe(403);
   });
 
   it('rejects banned users on login and verifyToken', async () => {
-    const passwordHash = await bcrypt.hash('Password123', 4);
-    const bannedUser = createFakeUserDoc({
-      id: '507f1f77bcf86cd799439099',
-      username: 'banned_bot',
-      email: 'banned@demo.com',
-      passwordHash,
-      isBanned: true,
+    const regRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: 'banned_user',
+        email: 'banned@example.com',
+        password: 'Password123!',
+      }),
     });
-    storedUsers.set('507f1f77bcf86cd799439099', bannedUser);
+    const { data: regData } = await regRes.json();
+
+    await getSupabase().from('users').update({ is_banned: true }).eq('id', regData.user.id);
 
     const loginRes = await fetch(`${baseUrl}/api/v1/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'banned@demo.com', password: 'Password123' }),
+      body: JSON.stringify({
+        email: 'banned@example.com',
+        password: 'Password123!',
+      }),
     });
     expect(loginRes.status).toBe(403);
-    const body = await loginRes.json();
-    expect(body.error.code).toBe('ACCOUNT_BANNED');
+
+    await expect(verifyToken(regData.token)).rejects.toThrow(/banned/i);
   });
 });

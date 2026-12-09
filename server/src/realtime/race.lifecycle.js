@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+import { generateUuid, isDbConnected, isValidUuid } from '../config/db.js';
 import { getRandomText, getTopRun } from '../services/text.service.js';
 import { createSocketRateLimiter, createTracker } from '../services/batch.service.js';
 import { decompressKeystrokes } from '../services/anticheat.service.js';
@@ -139,12 +139,12 @@ export function createRaceLifecycle({ io, manager, options = {} }) {
       const custom = await getRandomTextFn(mode);
       if (custom?.body) return custom;
     }
-    if (mongoose.connection.readyState === 1) {
+    if (isDbConnected()) {
       const dbText = await getRandomText(mode);
       if (dbText?.body) return dbText;
     }
     return {
-      _id: new mongoose.Types.ObjectId(),
+      _id: generateUuid(),
       body: FALLBACK_TEXT,
       mode,
     };
@@ -154,7 +154,7 @@ export function createRaceLifecycle({ io, manager, options = {} }) {
     if (typeof getTopRunFn === 'function') {
       return getTopRunFn(textId);
     }
-    if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(String(textId))) {
+    if (isDbConnected() && isValidUuid(String(textId))) {
       return getTopRun(textId);
     }
     return null;
@@ -298,10 +298,10 @@ export function createRaceLifecycle({ io, manager, options = {} }) {
       return;
     }
 
-    const raceId = new mongoose.Types.ObjectId().toString();
+    const raceId = generateUuid();
     const startAt = Date.now() + countdownMs;
 
-    activeRoom.textId = textDoc._id.toString();
+    activeRoom.textId = String(textDoc._id || textDoc.id);
     activeRoom.currentRaceId = raceId;
     activeRoom.startAt = startAt;
 

@@ -7,7 +7,8 @@ import {
   registerUser,
   signGuestToken,
 } from '../services/auth.service.js';
-import { User } from '../models/User.model.js';
+import { getSupabase } from '../config/db.js';
+import { mapUser } from '../utils/dbHelpers.js';
 
 const router = Router();
 
@@ -56,7 +57,10 @@ router.post(
 router.post(
   '/guest',
   asyncHandler(async (req, res) => {
-    const rawNickname = req.body?.nickname ?? req.body?.guestName ?? '';
+    const rawNickname =
+      req.body?.nickname ??
+      req.body?.guestName ??
+      `Guest_${Math.floor(1000 + Math.random() * 9000)}`;
     const { nickname } = guestSchema.parse({ nickname: rawNickname });
     const data = signGuestToken(nickname);
     res.status(201).json({ success: true, data });
@@ -80,12 +84,18 @@ router.get(
         },
       });
     }
-    const user = await User.findById(req.user.userId).select('-passwordHash').lean();
+    const supabase = getSupabase();
+    const { data: row } = await supabase
+      .from('users')
+      .select('id, username, email, role, is_banned, settings, stats')
+      .eq('id', req.user.userId)
+      .maybeSingle();
+    const user = mapUser(row);
     return res.status(200).json({
       success: true,
       data: {
         user: {
-          id: user._id.toString(),
+          id: user.id.toString(),
           username: user.username,
           email: user.email,
           role: user.role,

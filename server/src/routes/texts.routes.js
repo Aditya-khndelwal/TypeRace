@@ -1,9 +1,10 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { Text } from '../models/Text.model.js';
+import { getSupabase } from '../config/db.js';
 import { requireAuth, requireRacer } from '../middlewares/auth.middleware.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { ApiError } from '../utils/ApiError.js';
+import { mapText, parseSortParam } from '../utils/dbHelpers.js';
 import {
   buildPaginationQuery,
   TEXT_DIFFICULTIES,
@@ -20,38 +21,41 @@ const submitTextSchema = z.object({
   difficulty: z.enum(TEXT_DIFFICULTIES).optional(),
 });
 
+const TEXT_SORT_COLS = {
+  createdAt: 'created_at',
+  length: 'length',
+  timesRaced: 'times_raced',
+};
+
 router.get(
   '/',
   asyncHandler(async (req, res) => {
     const { page, limit, sort, search } = buildPaginationQuery(req.query);
-    const filter = { status: 'ACTIVE' };
+    const { column, ascending } = parseSortParam(sort, TEXT_SORT_COLS, 'created_at');
+
+    const supabase = getSupabase();
+    let query = supabase.from('texts').select('*', { count: 'exact' }).eq('status', 'ACTIVE');
 
     if (req.query.mode && TEXT_MODES.includes(req.query.mode)) {
-      filter.mode = req.query.mode;
+      query = query.eq('mode', req.query.mode);
     }
     if (req.query.difficulty && TEXT_DIFFICULTIES.includes(req.query.difficulty)) {
-      filter.difficulty = req.query.difficulty;
+      query = query.eq('difficulty', req.query.difficulty);
     }
     if (search) {
-      filter.$or = [
-        { body: { $regex: search, $options: 'i' } },
-        { source: { $regex: search, $options: 'i' } },
-      ];
+      query = query.or(`body.ilike.%${search}%,source.ilike.%${search}%`);
     }
 
-    const [items, total] = await Promise.all([
-      Text.find(filter)
-        .sort(sort)
-        .skip((page - 1) * limit)
-        .limit(limit)
-        .lean(),
-      Text.countDocuments(filter),
-    ]);
+    const from = (page - 1) * limit;
+    const to = from + limit - 1;
+    const { data: rows, count } = await query.order(column, { ascending }).range(from, to);
+
+    const total = count ?? (rows || []).length;
 
     res.status(200).json({
       success: true,
       data: {
-        items,
+        items: (rows || []).map(mapText),
         page,
         limit,
         total,
@@ -72,19 +76,28 @@ router.post(
       throw new ApiError(400, 'VALIDATION_ERROR', check.reason);
     }
 
-    const text = await Text.create({
-      body: check.body,
-      mode: parsed.mode,
-      source: parsed.source || 'Community',
-      length: check.body.length,
-      difficulty: parsed.difficulty || 'MEDIUM',
-      status: 'PENDING',
-      submittedBy: req.user.userId,
-    });
+    const supabase = getSupabase();
+    const { data: created, error } = await supabase
+      .from('texts')
+      .insert({
+        body: check.body,
+        mode: parsed.mode,
+        source: parsed.source || 'Community',
+        length: check.body.length,
+        difficulty: parsed.difficulty || 'MEDIUM',
+        status: 'PENDING',
+        submitted_by: req.user.userId,
+      })
+      .select('*')
+      .single();
+
+    if (error || !created) {
+      throw new ApiError(500, 'DB_ERROR', error?.message || 'Failed to submit text');
+    }
 
     res.status(201).json({
       success: true,
-      data: text,
+      data: mapText(created),
       message: 'Text submitted for admin approval',
     });
   })

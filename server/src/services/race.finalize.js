@@ -1,7 +1,4 @@
-import mongoose from 'mongoose';
-import { Race } from '../models/Race.model.js';
-import { Keystroke } from '../models/Keystroke.model.js';
-import { Flag } from '../models/Flag.model.js';
+import { generateUuid, getSupabase, isDbConnected, isValidUuid } from '../config/db.js';
 import { computeResult } from './scoring.service.js';
 import {
   analyse,
@@ -10,10 +7,6 @@ import {
 } from './anticheat.service.js';
 import { applyRace } from './stats.service.js';
 import { DEFAULT_FLUSH_TIMEOUT_MS } from './batch.service.js';
-
-function isValidObjectId(id) {
-  return Boolean(id) && mongoose.Types.ObjectId.isValid(String(id));
-}
 
 function compareEntries(a, b) {
   if (a.dnf !== b.dnf) {
@@ -31,22 +24,16 @@ function compareEntries(a, b) {
  * - Flushes late keystroke batches (up to 2 s)
  * - Rebuilds text & computes WPM/accuracy via `computeResult`
  * - Runs 6-signal anti-cheat via `analyse`
- * - Persists `Race`, `Keystroke`, `Flag`, and updates `stats.service.applyRace`
- *
- * @param {object} room
- * @param {object} race
- * @param {object} [deps]
+ * - Persists `races`, `keystrokes`, `flags` in Supabase and updates `stats.service.applyRace`
  */
 export async function finalizeRace(room, race, deps = {}) {
   const {
     computeResultFn = computeResult,
     analyseFn = analyse,
     applyRaceFn = applyRace,
-    RaceModel = Race,
-    KeystrokeModel = Keystroke,
-    FlagModel = Flag,
+    persistHooks = null,
     flushTimeoutMs = DEFAULT_FLUSH_TIMEOUT_MS,
-    persistToDb = mongoose.connection.readyState === 1,
+    persistToDb = isDbConnected(),
   } = deps;
 
   if (!room || !race) {
@@ -98,9 +85,9 @@ export async function finalizeRace(room, race, deps = {}) {
 
   const participantDocs = computedEntries.map((entry, idx) => {
     const place = idx + 1;
-    const isGuest = Boolean(entry.racer.isGuest) || !isValidObjectId(entry.racer.userId);
+    const isGuest = Boolean(entry.racer.isGuest) || !isValidUuid(String(entry.racer.userId));
     return {
-      userId: isGuest ? null : new mongoose.Types.ObjectId(String(entry.racer.userId)),
+      userId: isGuest ? null : String(entry.racer.userId),
       guestName: isGuest ? entry.racer.name : null,
       place: entry.dnf ? null : place,
       netWpm: entry.netWpm,
@@ -114,37 +101,45 @@ export async function finalizeRace(room, race, deps = {}) {
   });
 
   let raceDoc = null;
-  const resolvedRaceId = isValidObjectId(race.raceId)
-    ? new mongoose.Types.ObjectId(String(race.raceId))
-    : new mongoose.Types.ObjectId();
+  const resolvedRaceId = isValidUuid(String(race.raceId)) ? String(race.raceId) : generateUuid();
 
-  if (persistToDb && isValidObjectId(race.textId)) {
-    raceDoc = await RaceModel.create({
-      _id: resolvedRaceId,
-      roomId: room.code,
-      textId: new mongoose.Types.ObjectId(String(race.textId)),
+  if ((persistToDb || persistHooks?.createRace) && isValidUuid(String(race.textId))) {
+    const racePayload = {
+      id: resolvedRaceId,
+      room_id: room.code,
+      text_id: String(race.textId),
       mode: race.mode || room.mode || 'QUOTE',
-      startAt: new Date(race.startAt),
-      endedAt: new Date(),
+      start_at: new Date(race.startAt).toISOString(),
+      ended_at: new Date().toISOString(),
       participants: participantDocs,
-    });
+    };
+
+    if (persistHooks?.createRace) {
+      raceDoc = await persistHooks.createRace(racePayload);
+    } else {
+      const supabase = getSupabase();
+      const { data } = await supabase.from('races').insert(racePayload).select('*').single();
+      raceDoc = data;
+    }
   }
 
   const results = [];
   for (let i = 0; i < computedEntries.length; i += 1) {
     const entry = computedEntries[i];
     const place = entry.dnf ? null : i + 1;
-    const isGuest = Boolean(entry.racer.isGuest) || !isValidObjectId(entry.racer.userId);
+    const isGuest = Boolean(entry.racer.isGuest) || !isValidUuid(String(entry.racer.userId));
     let isPersonalBest = false;
 
-    if (persistToDb && !isGuest) {
+    if ((persistToDb || persistHooks) && !isGuest) {
       const userIdStr = String(entry.racer.userId);
+      const raceIdForDb = raceDoc?.id || resolvedRaceId;
+
       const statsResult = await applyRaceFn({
         userId: userIdStr,
         isGuest: false,
         textId: race.textId,
         mode: race.mode || room.mode,
-        raceId: raceDoc?._id || resolvedRaceId,
+        raceId: raceIdForDb,
         netWpm: entry.netWpm,
         accuracy: entry.acc,
         flagged: entry.anticheat.flagged,
@@ -155,29 +150,37 @@ export async function finalizeRace(room, race, deps = {}) {
 
       const compressed = compressKeystrokes(entry.keys);
       const checksum = computeKeystrokeChecksum(compressed);
-      await KeystrokeModel.findOneAndUpdate(
-        {
-          raceId: raceDoc?._id || resolvedRaceId,
-          userId: new mongoose.Types.ObjectId(userIdStr),
-        },
-        {
-          $set: {
-            keys: compressed,
-            checksum,
-            isPersonalBest,
-          },
-        },
-        { upsert: true, new: true }
-      );
+      const keystrokePayload = {
+        race_id: raceIdForDb,
+        user_id: userIdStr,
+        keys: compressed,
+        checksum,
+        is_personal_best: isPersonalBest,
+      };
+
+      if (persistHooks?.upsertKeystroke) {
+        await persistHooks.upsertKeystroke(keystrokePayload);
+      } else {
+        const supabase = getSupabase();
+        await supabase
+          .from('keystrokes')
+          .upsert(keystrokePayload, { onConflict: 'race_id,user_id' });
+      }
 
       if (entry.anticheat.flagged) {
-        await FlagModel.create({
-          raceId: raceDoc?._id || resolvedRaceId,
-          userId: new mongoose.Types.ObjectId(userIdStr),
+        const flagPayload = {
+          race_id: raceIdForDb,
+          user_id: userIdStr,
           reasons: entry.anticheat.reasons,
           scores: { total: entry.anticheat.score },
           status: 'OPEN',
-        });
+        };
+        if (persistHooks?.createFlag) {
+          await persistHooks.createFlag(flagPayload);
+        } else {
+          const supabase = getSupabase();
+          await supabase.from('flags').insert(flagPayload);
+        }
       }
     }
 

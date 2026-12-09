@@ -1,10 +1,6 @@
-import { User } from '../models/User.model.js';
-import { Text } from '../models/Text.model.js';
-import { PersonalBest } from '../models/PersonalBest.model.js';
-import { KeyStat } from '../models/KeyStat.model.js';
-import { Keystroke } from '../models/Keystroke.model.js';
-import { Race } from '../models/Race.model.js';
+import { getSupabase, isValidUuid } from '../config/db.js';
 import { ApiError } from '../utils/ApiError.js';
+import { mapRace, mapUser } from '../utils/dbHelpers.js';
 
 function roundOneDecimal(value) {
   return Math.round(value * 10) / 10;
@@ -14,8 +10,8 @@ function roundOneDecimal(value) {
  * Applies a finished race result for a single participant:
  * - Skips guests
  * - Updates users.stats (races, avgWpm, bestWpm, avgAcc)
- * - Upserts personalbests & texts.topRun when beaten (unless flagged or DNF)
- * - Upserts keystats with $inc
+ * - Upserts personalbests & texts.top_run when beaten (unless flagged or DNF)
+ * - Upserts keystats
  */
 export async function applyRace(entry) {
   if (!entry) {
@@ -28,7 +24,7 @@ export async function applyRace(entry) {
       results.push(
         await applyRace({
           ...p,
-          raceId: entry.raceId || entry._id,
+          raceId: entry.raceId || entry._id || entry.id,
           textId: entry.textId,
           mode: entry.mode,
         })
@@ -51,101 +47,129 @@ export async function applyRace(entry) {
     keyStats = {},
   } = entry;
 
-  if (isGuest || !userId || String(userId).startsWith('guest_')) {
+  if (isGuest || !userId || String(userId).startsWith('guest_') || !isValidUuid(String(userId))) {
     return { skipped: true, reason: 'GUEST' };
   }
 
+  const supabase = getSupabase();
+  const uid = String(userId);
   const accValue = typeof accuracy === 'number' ? accuracy : typeof acc === 'number' ? acc : 0;
 
-  // Always record per-key presses/errors if keys were typed
+  // Record per-key presses/errors
   const keyEntries = Object.entries(keyStats || {}).filter(
     ([k, v]) => k && v && (v.presses > 0 || v.errors > 0)
   );
+
   if (keyEntries.length > 0) {
-    await KeyStat.bulkWrite(
-      keyEntries.map(([key, counts]) => ({
-        updateOne: {
-          filter: { userId, key },
-          update: {
-            $inc: {
-              presses: counts.presses || 0,
-              errors: counts.errors || 0,
-            },
-          },
-          upsert: true,
-        },
-      }))
-    );
+    const { data: existingRows } = await supabase
+      .from('keystats')
+      .select('key, presses, errors')
+      .eq('user_id', uid)
+      .in(
+        'key',
+        keyEntries.map(([k]) => k)
+      );
+
+    const existingMap = new Map((existingRows || []).map((r) => [r.key, r]));
+    const upserts = keyEntries.map(([key, counts]) => {
+      const prev = existingMap.get(key) || { presses: 0, errors: 0 };
+      return {
+        user_id: uid,
+        key,
+        presses: (prev.presses || 0) + (counts.presses || 0),
+        errors: (prev.errors || 0) + (counts.errors || 0),
+      };
+    });
+
+    await supabase.from('keystats').upsert(upserts, { onConflict: 'user_id,key' });
   }
 
   if (dnf || flagged) {
     return {
       skipped: false,
-      userId: String(userId),
+      userId: uid,
       statsUpdated: false,
       isNewPersonalBest: false,
       isNewTextTopRun: false,
     };
   }
 
-  const user = await User.findById(userId).select('stats').lean();
-  if (!user) {
+  const { data: userRow } = await supabase
+    .from('users')
+    .select('id, stats')
+    .eq('id', uid)
+    .maybeSingle();
+
+  if (!userRow) {
     return { skipped: true, reason: 'USER_NOT_FOUND' };
   }
 
-  const prev = user.stats || { races: 0, avgWpm: 0, bestWpm: 0, avgAcc: 0 };
+  const prev = userRow.stats || { races: 0, avgWpm: 0, bestWpm: 0, avgAcc: 0 };
   const races = (prev.races || 0) + 1;
   const avgWpm = roundOneDecimal(((prev.avgWpm || 0) * (prev.races || 0) + netWpm) / races);
   const avgAcc = roundOneDecimal(((prev.avgAcc || 0) * (prev.races || 0) + accValue) / races);
   const bestWpm = Math.max(prev.bestWpm || 0, netWpm);
 
-  await User.findByIdAndUpdate(userId, {
-    $set: {
-      stats: { races, avgWpm, bestWpm, avgAcc },
-    },
-  });
+  await supabase
+    .from('users')
+    .update({ stats: { races, avgWpm, bestWpm, avgAcc } })
+    .eq('id', uid);
 
   let isNewPersonalBest = false;
   let isNewTextTopRun = false;
 
-  if (textId && raceId) {
-    const textDoc = await Text.findById(textId).select('mode topRun').lean();
-    const resolvedMode = mode || textDoc?.mode || 'QUOTE';
+  if (textId && raceId && isValidUuid(String(textId)) && isValidUuid(String(raceId))) {
+    const tid = String(textId);
+    const rid = String(raceId);
 
-    const existingPb = await PersonalBest.findOne({ userId, textId }).lean();
-    if (!existingPb || netWpm > existingPb.netWpm) {
-      await PersonalBest.findOneAndUpdate(
-        { userId, textId },
+    const { data: textRow } = await supabase
+      .from('texts')
+      .select('id, mode, times_raced, top_run')
+      .eq('id', tid)
+      .maybeSingle();
+
+    const resolvedMode = mode || textRow?.mode || 'QUOTE';
+
+    const { data: existingPb } = await supabase
+      .from('personalbests')
+      .select('id, net_wpm')
+      .eq('user_id', uid)
+      .eq('text_id', tid)
+      .maybeSingle();
+
+    if (!existingPb || netWpm > Number(existingPb.net_wpm || 0)) {
+      await supabase.from('personalbests').upsert(
         {
-          $set: {
-            netWpm,
-            raceId,
-            mode: resolvedMode,
-          },
+          user_id: uid,
+          text_id: tid,
+          net_wpm: netWpm,
+          acc: accValue,
+          race_id: rid,
+          mode: resolvedMode,
         },
-        { upsert: true, new: true }
+        { onConflict: 'user_id,text_id' }
       );
-      await Keystroke.updateOne({ raceId, userId }, { $set: { isPersonalBest: true } }).catch(
-        () => {}
-      );
+      await supabase
+        .from('keystrokes')
+        .update({ is_personal_best: true })
+        .eq('race_id', rid)
+        .eq('user_id', uid);
       isNewPersonalBest = true;
     }
 
-    if (textDoc) {
-      const textUpdate = { $inc: { timesRaced: 1 } };
-      if (!textDoc.topRun?.wpm || netWpm > textDoc.topRun.wpm) {
-        textUpdate.$set = {
-          topRun: { userId, wpm: netWpm, raceId },
-        };
+    if (textRow) {
+      const nextUpdate = { times_raced: (textRow.times_raced || 0) + 1 };
+      if (!textRow.top_run?.wpm || netWpm > textRow.top_run.wpm) {
+        nextUpdate.top_run = { userId: uid, wpm: netWpm, raceId: rid };
         isNewTextTopRun = true;
       }
-      await Text.findByIdAndUpdate(textId, textUpdate);
+      await supabase.from('texts').update(nextUpdate).eq('id', tid);
     }
   }
 
   return {
     skipped: false,
-    userId: String(userId),
+    userId: uid,
     statsUpdated: true,
     isNewPersonalBest,
     isNewTextTopRun,
@@ -156,33 +180,57 @@ export async function applyRace(entry) {
  * Returns KPIs, WPM/accuracy trend series, and recent races for a username.
  */
 export async function getUserStatsProfile(username, { limit = 20 } = {}) {
-  const user = await User.findOne({ username })
-    .select('username role isBanned stats createdAt')
-    .lean();
+  const supabase = getSupabase();
+  const { data: userRow } = await supabase
+    .from('users')
+    .select('id, username, role, is_banned, stats, created_at')
+    .eq('username', username)
+    .maybeSingle();
 
-  if (!user) {
+  if (!userRow) {
     throw new ApiError(404, 'USER_NOT_FOUND', 'User not found');
   }
 
+  const user = mapUser(userRow);
   const safeLimit = Math.min(50, Math.max(1, Number.parseInt(limit, 10) || 20));
-  const races = await Race.find({ 'participants.userId': user._id })
-    .sort({ startAt: -1 })
-    .limit(safeLimit)
-    .populate('textId', 'mode source length difficulty')
-    .lean();
 
-  const userIdStr = user._id.toString();
-  const recentRaces = races.map((race) => {
+  const { data: allRaces } = await supabase
+    .from('races')
+    .select('*')
+    .order('start_at', { ascending: false })
+    .limit(200);
+
+  const userIdStr = user.id.toString();
+  const userRaces = (allRaces || [])
+    .filter((r) =>
+      (r.participants || []).some((p) => p.userId && String(p.userId) === userIdStr)
+    )
+    .slice(0, safeLimit);
+
+  const textIds = [...new Set(userRaces.map((r) => r.text_id).filter(Boolean))];
+  const textMap = new Map();
+  if (textIds.length > 0) {
+    const { data: textRows } = await supabase
+      .from('texts')
+      .select('id, mode, source')
+      .in('id', textIds);
+    for (const t of textRows || []) {
+      textMap.set(t.id, t);
+    }
+  }
+
+  const recentRaces = userRaces.map((race) => {
+    const textMeta = textMap.get(race.text_id);
     const me = (race.participants || []).find(
-      (p) => p.userId && p.userId.toString() === userIdStr
+      (p) => p.userId && String(p.userId) === userIdStr
     );
     return {
-      raceId: race._id.toString(),
-      textId: race.textId?._id ? race.textId._id.toString() : String(race.textId || ''),
-      mode: race.mode || race.textId?.mode || 'QUOTE',
-      source: race.textId?.source || 'Community',
-      startAt: race.startAt,
-      endedAt: race.endedAt,
+      raceId: race.id.toString(),
+      textId: race.text_id ? race.text_id.toString() : '',
+      mode: race.mode || textMeta?.mode || 'QUOTE',
+      source: textMeta?.source || 'Community',
+      startAt: race.start_at,
+      endedAt: race.ended_at,
       place: me?.place ?? null,
       netWpm: me?.netWpm ?? 0,
       grossWpm: me?.grossWpm ?? 0,
@@ -222,8 +270,13 @@ export async function getUserStatsProfile(username, { limit = 20 } = {}) {
  * Returns per-key press counts, error counts, and error rate (%) sorted weakest-first.
  */
 export async function getUserWeakKeys(userId) {
-  const rows = await KeyStat.find({ userId }).lean();
-  return rows
+  const supabase = getSupabase();
+  const { data: rows } = await supabase
+    .from('keystats')
+    .select('key, presses, errors')
+    .eq('user_id', String(userId));
+
+  return (rows || [])
     .map((row) => ({
       key: row.key,
       presses: row.presses || 0,
@@ -232,4 +285,22 @@ export async function getUserWeakKeys(userId) {
         row.presses > 0 ? Math.round(((row.errors || 0) / row.presses) * 1000) / 10 : 0,
     }))
     .sort((a, b) => b.errorRate - a.errorRate || b.errors - a.errors);
+}
+
+export async function getRaceById(raceId) {
+  if (!isValidUuid(String(raceId))) {
+    throw new ApiError(404, 'RACE_NOT_FOUND', 'Race not found');
+  }
+  const supabase = getSupabase();
+  const { data: row } = await supabase
+    .from('races')
+    .select('*')
+    .eq('id', String(raceId))
+    .maybeSingle();
+
+  if (!row) {
+    throw new ApiError(404, 'RACE_NOT_FOUND', 'Race not found');
+  }
+
+  return mapRace(row);
 }

@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { env } from '../config/env.js';
+import { getSupabase } from '../config/db.js';
 import { requireAuth, requireRacer } from '../middlewares/auth.middleware.js';
-import { Room } from '../models/Room.model.js';
 import { roomManager, serializeRoomState, VALID_MODES } from '../services/room.manager.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -14,10 +14,31 @@ const createRoomSchema = z.object({
 
 /**
  * Creates the Express router for `/api/v1/rooms`.
- * @param {{ manager?: object, RoomModel?: object }} [deps]
+ * @param {{ manager?: object, persistRoom?: Function, findRoomByCode?: Function }} [deps]
  */
-export function createRoomsRouter({ manager = roomManager, RoomModel = Room } = {}) {
+export function createRoomsRouter({
+  manager = roomManager,
+  persistRoom = null,
+  findRoomByCode = null,
+} = {}) {
   const router = Router();
+
+  const saveRoom =
+    persistRoom ||
+    (async (payload) => {
+      const supabase = getSupabase();
+      const { data, error } = await supabase.from('rooms').insert(payload).select('*').single();
+      if (error) throw new Error(error.message);
+      return data;
+    });
+
+  const loadRoom =
+    findRoomByCode ||
+    (async (code) => {
+      const supabase = getSupabase();
+      const { data } = await supabase.from('rooms').select('*').eq('code', code).maybeSingle();
+      return data;
+    });
 
   router.post(
     '/',
@@ -38,12 +59,12 @@ export function createRoomsRouter({ manager = roomManager, RoomModel = Room } = 
       });
 
       try {
-        await RoomModel.create({
+        await saveRoom({
           code: room.code,
           type: 'PRIVATE',
-          hostId: req.user.userId,
+          host_id: req.user.userId,
           mode: room.mode,
-          maxPlayers: room.maxPlayers,
+          max_players: room.maxPlayers,
           status: room.status,
         });
       } catch (err) {
@@ -69,7 +90,7 @@ export function createRoomsRouter({ manager = roomManager, RoomModel = Room } = 
 
       let room = manager.getRoom(rawCode);
       if (!room) {
-        const persisted = await RoomModel.findOne({ code: rawCode }).lean();
+        const persisted = await loadRoom(rawCode);
         if (!persisted) {
           throw new ApiError(404, 'ROOM_NOT_FOUND', `Room ${rawCode} was not found`);
         }
@@ -77,8 +98,8 @@ export function createRoomsRouter({ manager = roomManager, RoomModel = Room } = 
           code: persisted.code,
           type: persisted.type,
           mode: persisted.mode,
-          maxPlayers: persisted.maxPlayers,
-          hostId: persisted.hostId ? persisted.hostId.toString() : null,
+          maxPlayers: persisted.max_players ?? persisted.maxPlayers,
+          hostId: persisted.host_id || persisted.hostId || null,
         });
       }
 
@@ -92,5 +113,4 @@ export function createRoomsRouter({ manager = roomManager, RoomModel = Room } = 
   return router;
 }
 
-const roomsRoutes = createRoomsRouter();
-export default roomsRoutes;
+export default createRoomsRouter();

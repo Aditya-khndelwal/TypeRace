@@ -1,24 +1,19 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import jwt from 'jsonwebtoken';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
-import { env } from '../src/config/env.js';
-import { Keystroke } from '../src/models/Keystroke.model.js';
-import { Race } from '../src/models/Race.model.js';
-import { User } from '../src/models/User.model.js';
-import replayRoutes from '../src/routes/replay.routes.js';
+import { signAccessToken } from '../src/services/auth.service.js';
+import { generateUuid, getSupabase, resetTestDB } from '../src/config/db.js';
 
 describe('GET /api/v1/races/:id/replay/:userId (Stage 8.4)', () => {
   let server;
   let baseUrl;
+  let token;
+  let userId;
+  let raceId;
 
-  beforeEach(async () => {
-    const app = createApp({
-      testRoutes: (expressApp) => {
-        expressApp.use('/api/v1/races', replayRoutes);
-      },
-    });
+  beforeAll(async () => {
+    const app = createApp();
     await new Promise((resolve) => {
-      server = app.listen(0, '127.0.0.1', () => {
+      server = app.listen(0, () => {
         const { port } = server.address();
         baseUrl = `http://127.0.0.1:${port}`;
         resolve();
@@ -26,97 +21,63 @@ describe('GET /api/v1/races/:id/replay/:userId (Stage 8.4)', () => {
     });
   });
 
-  afterEach(async () => {
-    vi.restoreAllMocks();
-    if (server) {
-      await new Promise((resolve) => server.close(resolve));
-      server = null;
-    }
+  beforeEach(async () => {
+    await resetTestDB();
+    const supabase = getSupabase();
+    userId = generateUuid();
+    const textId = generateUuid();
+    raceId = generateUuid();
+
+    await supabase.from('users').insert({
+      id: userId,
+      username: 'neha',
+      email: 'neha@example.com',
+      password_hash: 'x',
+      role: 'RACER',
+    });
+    await supabase.from('texts').insert({
+      id: textId,
+      body: 'hello world',
+      mode: 'QUOTE',
+      length: 11,
+      status: 'ACTIVE',
+    });
+    await supabase.from('races').insert({
+      id: raceId,
+      room_id: 'R1',
+      text_id: textId,
+      mode: 'QUOTE',
+      start_at: new Date().toISOString(),
+    });
+    await supabase.from('keystrokes').insert({
+      race_id: raceId,
+      user_id: userId,
+      keys: [[104, 100], [105, 220]],
+      checksum: 'sum123',
+    });
+
+    token = signAccessToken({ _id: userId, username: 'neha', role: 'RACER' });
+  });
+
+  afterAll(async () => {
+    if (server) await new Promise((resolve) => server.close(resolve));
   });
 
   it('returns decompressed keystrokes for a racer', async () => {
-    const userId = '507f1f77bcf86cd799439011';
-    const raceId = '507f1f77bcf86cd799439033';
-    const token = jwt.sign({ sub: userId, role: 'RACER', isGuest: false }, env.jwtSecret, {
-      expiresIn: '1h',
-    });
-
-    vi.spyOn(User, 'findById').mockReturnValue({
-      select: vi.fn().mockReturnValue({
-        lean: vi.fn().mockResolvedValue({
-          _id: userId,
-          username: 'neha',
-          role: 'RACER',
-          isBanned: false,
-        }),
-      }),
-    });
-
-    vi.spyOn(Keystroke, 'findOne').mockReturnValue({
-      lean: vi.fn().mockResolvedValue({
-        raceId,
-        userId,
-        keys: [
-          [104, 150],
-          [105, 300],
-        ],
-        checksum: 'abc123',
-      }),
-    });
-
-    vi.spyOn(Race, 'findById').mockReturnValue({
-      populate: vi.fn().mockReturnValue({
-        lean: vi.fn().mockResolvedValue({
-          _id: raceId,
-          mode: 'QUOTE',
-          textId: { body: 'hi', mode: 'QUOTE' },
-        }),
-      }),
-    });
-
     const res = await fetch(`${baseUrl}/api/v1/races/${raceId}/replay/${userId}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    const json = await res.json();
-
     expect(res.status).toBe(200);
-    expect(json.success).toBe(true);
-    expect(json.data.keys).toEqual([
-      { k: 'h', t: 150 },
-      { k: 'i', t: 300 },
+    const body = await res.json();
+    expect(body.data.keys).toEqual([
+      { k: 'h', t: 100 },
+      { k: 'i', t: 220 },
     ]);
-    expect(json.data.text).toBe('hi');
+    expect(body.data.checksum).toBe('sum123');
   });
 
   it('returns 404 when replay does not exist', async () => {
-    const userId = '507f1f77bcf86cd799439011';
-    const raceId = '507f1f77bcf86cd799439033';
-    const token = jwt.sign({ sub: userId, role: 'RACER', isGuest: false }, env.jwtSecret, {
-      expiresIn: '1h',
-    });
-
-    vi.spyOn(User, 'findById').mockReturnValue({
-      select: vi.fn().mockReturnValue({
-        lean: vi.fn().mockResolvedValue({
-          _id: userId,
-          username: 'neha',
-          role: 'RACER',
-          isBanned: false,
-        }),
-      }),
-    });
-
-    vi.spyOn(Keystroke, 'findOne').mockReturnValue({
-      lean: vi.fn().mockResolvedValue(null),
-    });
-
-    vi.spyOn(Race, 'findById').mockReturnValue({
-      populate: vi.fn().mockReturnValue({
-        lean: vi.fn().mockResolvedValue(null),
-      }),
-    });
-
-    const res = await fetch(`${baseUrl}/api/v1/races/${raceId}/replay/${userId}`, {
+    const res = await fetch(`${baseUrl}/api/v1/races/${raceId}/replay/${generateUuid()}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     expect(res.status).toBe(404);

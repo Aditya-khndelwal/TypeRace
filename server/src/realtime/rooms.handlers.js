@@ -1,5 +1,4 @@
-import mongoose from 'mongoose';
-import { Room } from '../models/Room.model.js';
+import { getSupabase, isDbConnected } from '../config/db.js';
 import { serializeRoomState } from '../services/room.manager.js';
 
 export function roomChannel(code) {
@@ -28,19 +27,25 @@ async function hydratePrivateRoomIfNeeded(manager, rawCode) {
   const existing = manager.getRoom(code);
   if (existing) return existing;
 
-  if (mongoose.connection.readyState !== 1) {
+  if (!isDbConnected()) {
     return null;
   }
 
-  const persisted = await Room.findOne({ code }).lean();
+  const supabase = getSupabase();
+  const { data: persisted } = await supabase
+    .from('rooms')
+    .select('*')
+    .eq('code', code)
+    .maybeSingle();
+
   if (!persisted) return null;
 
   return manager.createRoom({
     code: persisted.code,
     type: persisted.type,
     mode: persisted.mode,
-    maxPlayers: persisted.maxPlayers,
-    hostId: persisted.hostId ? persisted.hostId.toString() : null,
+    maxPlayers: persisted.max_players,
+    hostId: persisted.host_id ? String(persisted.host_id) : null,
   });
 }
 
@@ -58,7 +63,7 @@ export function broadcastRoomState(io, room) {
  * Registers matchmaking and room membership socket handlers.
  * @param {import('socket.io').Server} io
  * @param {import('socket.io').Socket} socket
- * @param {{ manager: object }} deps
+ * @param {{ manager: object, lifecycle?: object|null }} deps
  */
 export function registerRoomHandlers(io, socket, { manager, lifecycle = null }) {
   async function leavePreviousSocketRoom(targetCode = null) {

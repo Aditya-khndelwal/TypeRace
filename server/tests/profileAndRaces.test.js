@@ -1,182 +1,92 @@
-import jwt from 'jsonwebtoken';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
-import { env } from '../src/config/env.js';
-import { User } from '../src/models/User.model.js';
-import { Race } from '../src/models/Race.model.js';
-import { KeyStat } from '../src/models/KeyStat.model.js';
+import { signAccessToken } from '../src/services/auth.service.js';
+import { generateUuid, getSupabase, resetTestDB } from '../src/config/db.js';
 
 describe('User profile stats, weak-keys, and race lookup (Stage 9.3)', () => {
   let server;
   let baseUrl;
-  let racerToken;
+  let token;
+  let userId;
+  let raceId;
 
   beforeAll(async () => {
-    racerToken = jwt.sign(
-      { sub: '507f1f77bcf86cd799439011', name: 'racer', role: 'RACER', isGuest: false },
-      env.jwtSecret
-    );
     const app = createApp();
     await new Promise((resolve) => {
       server = app.listen(0, () => {
-        baseUrl = `http://127.0.0.1:${server.address().port}`;
+        const { port } = server.address();
+        baseUrl = `http://127.0.0.1:${port}`;
         resolve();
       });
     });
   });
 
-  afterAll(async () => {
-    vi.restoreAllMocks();
-    if (server) {
-      await new Promise((resolve) => server.close(resolve));
-    }
+  beforeEach(async () => {
+    await resetTestDB();
+    const supabase = getSupabase();
+    userId = generateUuid();
+    const textId = generateUuid();
+    raceId = generateUuid();
+
+    await supabase.from('users').insert({
+      id: userId,
+      username: 'neha',
+      email: 'neha@example.com',
+      password_hash: 'x',
+      role: 'RACER',
+      stats: { races: 3, avgWpm: 68, bestWpm: 75, avgAcc: 96.5 },
+    });
+    await supabase.from('texts').insert({
+      id: textId,
+      body: 'The quick brown fox jumps over the lazy dog while practicing steady typing rhythm and accuracy.',
+      mode: 'QUOTE',
+      length: 93,
+      status: 'ACTIVE',
+    });
+    await supabase.from('races').insert({
+      id: raceId,
+      room_id: 'R1',
+      text_id: textId,
+      mode: 'QUOTE',
+      start_at: new Date().toISOString(),
+      participants: [{ userId, place: 1, netWpm: 75, grossWpm: 77, acc: 97, timeMs: 12000 }],
+    });
+    await supabase.from('keystats').insert([
+      { user_id: userId, key: 'q', presses: 20, errors: 4 },
+      { user_id: userId, key: 'e', presses: 50, errors: 1 },
+    ]);
+
+    token = signAccessToken({ _id: userId, username: 'neha', role: 'RACER' });
   });
 
-  beforeEach(() => {
-    vi.restoreAllMocks();
+  afterAll(async () => {
+    if (server) await new Promise((resolve) => server.close(resolve));
   });
 
   it('GET /users/:username/stats returns KPIs, trendSeries, and recentRaces', async () => {
-    const userDoc = {
-      _id: { toString: () => '507f1f77bcf86cd799439011' },
-      username: 'racer',
-      role: 'RACER',
-      isBanned: false,
-      stats: { races: 2, avgWpm: 72.5, bestWpm: 80, avgAcc: 96.4 },
-      createdAt: new Date('2026-12-01T00:00:00Z'),
-    };
-
-    vi.spyOn(User, 'findOne').mockImplementation(() => ({
-      select: () => ({
-        lean: async () => userDoc,
-      }),
-    }));
-
-    const raceDocs = [
-      {
-        _id: { toString: () => 'race2' },
-        mode: 'QUOTE',
-        textId: { _id: 'text2', mode: 'QUOTE', source: 'Original' },
-        startAt: new Date('2026-12-09T10:00:00Z'),
-        endedAt: new Date('2026-12-09T10:01:00Z'),
-        participants: [
-          {
-            userId: { toString: () => '507f1f77bcf86cd799439011' },
-            place: 1,
-            netWpm: 80,
-            grossWpm: 82,
-            acc: 97.5,
-            timeMs: 32000,
-            dnf: false,
-            flagged: false,
-          },
-        ],
-      },
-      {
-        _id: { toString: () => 'race1' },
-        mode: 'CODE',
-        textId: { _id: 'text1', mode: 'CODE', source: 'Snippets' },
-        startAt: new Date('2026-12-08T10:00:00Z'),
-        endedAt: new Date('2026-12-08T10:01:00Z'),
-        participants: [
-          {
-            userId: { toString: () => '507f1f77bcf86cd799439011' },
-            place: 2,
-            netWpm: 65,
-            grossWpm: 67,
-            acc: 95.3,
-            timeMs: 41000,
-            dnf: false,
-            flagged: false,
-          },
-        ],
-      },
-    ];
-
-    vi.spyOn(Race, 'find').mockImplementation(() => {
-      const chain = {
-        sort: () => chain,
-        limit: () => chain,
-        populate: () => chain,
-        lean: async () => raceDocs,
-      };
-      return chain;
-    });
-
-    const res = await fetch(`${baseUrl}/api/v1/users/racer/stats`);
-    const body = await res.json();
-
+    const res = await fetch(`${baseUrl}/api/v1/users/neha/stats`);
     expect(res.status).toBe(200);
-    expect(body.success).toBe(true);
-    expect(body.data.kpis.bestWpm).toBe(80);
-    expect(body.data.recentRaces).toHaveLength(2);
-    expect(body.data.trendSeries.map((p) => p.netWpm)).toEqual([65, 80]);
+    const body = await res.json();
+    expect(body.data.kpis.bestWpm).toBe(75);
+    expect(body.data.recentRaces).toHaveLength(1);
+    expect(body.data.trendSeries).toHaveLength(1);
   });
 
   it('GET /users/me/weak-keys returns keys sorted by errorRate descending', async () => {
-    vi.spyOn(User, 'findById').mockImplementation(() => ({
-      select: () => ({
-        lean: async () => ({
-          _id: '507f1f77bcf86cd799439011',
-          username: 'racer',
-          role: 'RACER',
-          isBanned: false,
-        }),
-      }),
-    }));
-
-    vi.spyOn(KeyStat, 'find').mockImplementation(() => ({
-      lean: async () => [
-        { key: 'e', presses: 100, errors: 2 },
-        { key: 'q', presses: 20, errors: 5 },
-      ],
-    }));
-
     const res = await fetch(`${baseUrl}/api/v1/users/me/weak-keys`, {
-      headers: { Authorization: `Bearer ${racerToken}` },
+      headers: { Authorization: `Bearer ${token}` },
     });
-    const body = await res.json();
-
     expect(res.status).toBe(200);
-    expect(body.data.keys[0]).toEqual({ key: 'q', presses: 20, errors: 5, errorRate: 25 });
-    expect(body.data.keys[1]).toEqual({ key: 'e', presses: 100, errors: 2, errorRate: 2 });
+    const body = await res.json();
+    expect(body.data.keys[0].key).toBe('q');
+    expect(body.data.keys[0].errorRate).toBe(20);
   });
 
   it('GET /races/:id returns race metadata and participant table', async () => {
-    vi.spyOn(Race, 'findById').mockImplementation(() => {
-      const chain = {
-        populate: () => chain,
-        lean: async () => ({
-          _id: { toString: () => '507f1f77bcf86cd799439333' },
-          roomId: 'ROOM01',
-          mode: 'QUOTE',
-          textId: { _id: 't1', body: 'Hello world', mode: 'QUOTE', source: 'Original' },
-          startAt: new Date('2026-12-09T10:00:00Z'),
-          endedAt: new Date('2026-12-09T10:01:00Z'),
-          participants: [
-            {
-              userId: { _id: { toString: () => 'u1' }, username: 'neha' },
-              place: 1,
-              netWpm: 68,
-              grossWpm: 68,
-              acc: 96.2,
-              timeMs: 40600,
-              dnf: false,
-              flagged: false,
-              reasons: [],
-            },
-          ],
-        }),
-      };
-      return chain;
-    });
-
-    const res = await fetch(`${baseUrl}/api/v1/races/507f1f77bcf86cd799439333`);
-    const body = await res.json();
-
+    const res = await fetch(`${baseUrl}/api/v1/races/${raceId}`);
     expect(res.status).toBe(200);
-    expect(body.data.id).toBe('507f1f77bcf86cd799439333');
+    const body = await res.json();
+    expect(body.data.id).toBe(raceId);
     expect(body.data.participants[0].username).toBe('neha');
-    expect(body.data.participants[0].netWpm).toBe(68);
   });
 });

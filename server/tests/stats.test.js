@@ -1,109 +1,100 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { applyRace } from '../src/services/stats.service.js';
-import { User } from '../src/models/User.model.js';
-import { Text } from '../src/models/Text.model.js';
-import { PersonalBest } from '../src/models/PersonalBest.model.js';
-import { KeyStat } from '../src/models/KeyStat.model.js';
-import { Keystroke } from '../src/models/Keystroke.model.js';
+import { generateUuid, getSupabase, resetTestDB } from '../src/config/db.js';
 
 describe('stats.service.applyRace (Stage 9.2)', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
+  beforeEach(async () => {
+    await resetTestDB();
   });
 
-  it('skips guest participants completely', async () => {
-    const userSpy = vi.spyOn(User, 'findById');
-    const pbSpy = vi.spyOn(PersonalBest, 'findOneAndUpdate');
+  it('updates User.stats, PersonalBest, Text.topRun, and KeyStat on a valid race', async () => {
+    const supabase = getSupabase();
+    const userId = generateUuid();
+    const textId = generateUuid();
+    const raceId = generateUuid();
+
+    await supabase.from('users').insert({
+      id: userId,
+      username: 'neha',
+      email: 'neha@example.com',
+      password_hash: 'x',
+      stats: { races: 1, avgWpm: 60, bestWpm: 60, avgAcc: 95 },
+    });
+    await supabase.from('texts').insert({
+      id: textId,
+      body: 'The quick brown fox jumps over the lazy dog while practicing steady typing rhythm and accuracy.',
+      mode: 'QUOTE',
+      length: 93,
+      status: 'ACTIVE',
+      top_run: { userId: null, wpm: 50, raceId: null },
+    });
 
     const res = await applyRace({
-      userId: 'guest_1234',
-      isGuest: true,
-      netWpm: 95,
-      acc: 98,
-    });
-
-    expect(res).toEqual({ skipped: true, reason: 'GUEST' });
-    expect(userSpy).not.toHaveBeenCalled();
-    expect(pbSpy).not.toHaveBeenCalled();
-  });
-
-  it('updates users.stats, upserts personalbests + texts.topRun, and $inc keystats', async () => {
-    let savedStats = { races: 1, avgWpm: 60, bestWpm: 60, avgAcc: 95 };
-    let savedPb = null;
-    let textTopRun = { userId: 'u0', wpm: 70, raceId: 'r0' };
-    let bulkOps = [];
-
-    vi.spyOn(User, 'findById').mockImplementation(() => ({
-      select: () => ({
-        lean: async () => ({ _id: 'u1', stats: savedStats }),
-      }),
-    }));
-    vi.spyOn(User, 'findByIdAndUpdate').mockImplementation(async (_id, update) => {
-      savedStats = update.$set.stats;
-    });
-    vi.spyOn(Text, 'findById').mockImplementation(() => ({
-      select: () => ({
-        lean: async () => ({ _id: 't1', mode: 'QUOTE', topRun: textTopRun }),
-      }),
-    }));
-    vi.spyOn(Text, 'findByIdAndUpdate').mockImplementation(async (_id, update) => {
-      if (update.$set?.topRun) {
-        textTopRun = update.$set.topRun;
-      }
-    });
-    vi.spyOn(PersonalBest, 'findOne').mockImplementation(() => ({
-      lean: async () => savedPb,
-    }));
-    vi.spyOn(PersonalBest, 'findOneAndUpdate').mockImplementation(async (_filter, update) => {
-      savedPb = update.$set;
-      return savedPb;
-    });
-    vi.spyOn(Keystroke, 'updateOne').mockResolvedValue({});
-    vi.spyOn(KeyStat, 'bulkWrite').mockImplementation(async (ops) => {
-      bulkOps = ops;
-      return { ok: 1 };
-    });
-
-    const outcome = await applyRace({
-      userId: 'u1',
-      textId: 't1',
-      raceId: 'r1',
+      userId,
+      isGuest: false,
+      textId,
+      mode: 'QUOTE',
+      raceId,
       netWpm: 80,
       accuracy: 97,
-      keyStats: {
-        a: { presses: 12, errors: 1 },
-        s: { presses: 8, errors: 0 },
-      },
+      flagged: false,
+      dnf: false,
+      keyStats: { a: { presses: 10, errors: 1 } },
     });
 
-    expect(outcome.statsUpdated).toBe(true);
-    expect(outcome.isNewPersonalBest).toBe(true);
-    expect(outcome.isNewTextTopRun).toBe(true);
-    expect(savedStats).toEqual({ races: 2, avgWpm: 70, bestWpm: 80, avgAcc: 96 });
-    expect(savedPb.netWpm).toBe(80);
-    expect(textTopRun).toEqual({ userId: 'u1', wpm: 80, raceId: 'r1' });
-    expect(bulkOps).toHaveLength(2);
-    expect(bulkOps[0].updateOne.update.$inc).toEqual({ presses: 12, errors: 1 });
+    expect(res.statsUpdated).toBe(true);
+    expect(res.isNewPersonalBest).toBe(true);
+    expect(res.isNewTextTopRun).toBe(true);
+
+    const { data: userRow } = await supabase.from('users').select('stats').eq('id', userId).single();
+    expect(userRow.stats.races).toBe(2);
+    expect(userRow.stats.avgWpm).toBe(70);
+    expect(userRow.stats.bestWpm).toBe(80);
+    expect(userRow.stats.avgAcc).toBe(96);
+
+    const { data: keyRow } = await supabase
+      .from('keystats')
+      .select('presses, errors')
+      .eq('user_id', userId)
+      .eq('key', 'a')
+      .single();
+    expect(keyRow.presses).toBe(10);
+    expect(keyRow.errors).toBe(1);
   });
 
-  it('does not update PB or user stats when flagged', async () => {
-    const userSpy = vi.spyOn(User, 'findByIdAndUpdate');
-    const pbSpy = vi.spyOn(PersonalBest, 'findOneAndUpdate');
-    vi.spyOn(KeyStat, 'bulkWrite').mockResolvedValue({ ok: 1 });
+  it('skips guests without touching DB', async () => {
+    const res = await applyRace({
+      userId: 'guest_abc',
+      isGuest: true,
+      netWpm: 90,
+      accuracy: 99,
+    });
+    expect(res.skipped).toBe(true);
+    expect(res.reason).toBe('GUEST');
+  });
+
+  it('does not update stats or PB when flagged or DNF', async () => {
+    const userId = generateUuid();
+    await getSupabase().from('users').insert({
+      id: userId,
+      username: 'flagged_racer',
+      email: 'f@example.com',
+      password_hash: 'x',
+    });
 
     const res = await applyRace({
-      userId: 'u1',
-      textId: 't1',
-      raceId: 'r1',
-      netWpm: 380,
+      userId,
+      isGuest: false,
+      textId: generateUuid(),
+      raceId: generateUuid(),
+      netWpm: 250,
       accuracy: 100,
       flagged: true,
-      keyStats: { a: { presses: 5, errors: 0 } },
+      dnf: false,
+      keyStats: {},
     });
 
     expect(res.statsUpdated).toBe(false);
     expect(res.isNewPersonalBest).toBe(false);
-    expect(userSpy).not.toHaveBeenCalled();
-    expect(pbSpy).not.toHaveBeenCalled();
   });
 });

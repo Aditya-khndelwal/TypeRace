@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { Text } from '../models/Text.model.js';
+import { getSupabase, isValidUuid } from '../config/db.js';
 import { requireAuth, requireRacer } from '../middlewares/auth.middleware.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -33,17 +33,27 @@ router.post(
   asyncHandler(async (req, res) => {
     const { textId, keys } = practiceResultSchema.parse(req.body);
 
-    const textDoc = await Text.findById(textId).lean();
-    if (!textDoc || textDoc.status === 'DISABLED') {
+    if (!isValidUuid(textId)) {
       throw new ApiError(404, 'TEXT_NOT_FOUND', 'Practice text not found');
     }
 
-    const result = computeResult(textDoc.body, keys);
+    const supabase = getSupabase();
+    const { data: textRow } = await supabase
+      .from('texts')
+      .select('id, body, status')
+      .eq('id', textId)
+      .maybeSingle();
+
+    if (!textRow || textRow.status === 'DISABLED') {
+      throw new ApiError(404, 'TEXT_NOT_FOUND', 'Practice text not found');
+    }
+
+    const result = computeResult(textRow.body, keys);
 
     res.status(200).json({
       success: true,
       data: {
-        textId: String(textDoc._id),
+        textId: String(textRow.id),
         ...result,
         verified: true,
       },
