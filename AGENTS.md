@@ -1,17 +1,6 @@
-# AGENTS.md — TypeRace Operating Manual
 
-## 1. Team Map & Owned Paths (only edit your owned paths)
-
-| Letter | Role | Stages | Owns (only edit these paths) |
-|---|---|---|---|
-| **A** | Realtime lead | 2 and 6 | `server/src/realtime/**`, `server/src/services/room.manager.js`, `server/src/services/race.finalize.js`, `server/src/routes/rooms.routes.js` |
-| **B** | Scoring and anti-cheat | 3 and 8 | `server/src/services/scoring.service.js`, `batch.service.js`, `anticheat.service.js`, `routes/practice\|replay\|adminFlags`, `models/keystroke+flag`, `server/scripts/cheatbot.js`, `loadtest/**` |
-| **C** | Race frontend | 4 and 7 | `client/src/components/{TypingArea,Track,Countdown,Results,Waiting*}`, `client/src/hooks/**`, `client/src/socket.js`, `client/src/pages/Race*`, theme files |
-| **D** | Platform backend | 1 and 9 | repo scaffold, `server/src/{config,app.js,models/*,middlewares/*}`, `routes/{auth,users,texts,leaderboard,admin*}`, `services/{leaderboard,text,stats}.service.js`, `server/scripts/seed.js` |
-| **E** | Pages, admin and ship | 5 and 10 | `client/src/{App.jsx,router,api,store,layout}`, `client/src/pages/{Home,Login,Register,Practice,Profile,Leaderboard,SubmitText,Admin,CreateRoom}`, `components/KeyHeatmap`, `README.md`, `docs/`, `postman/` |
 
 ---
-
 ## 2. Operating Protocol (run this at the start of EVERY session)
 
 ### Step 0 - Identify the human
