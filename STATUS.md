@@ -1,0 +1,64 @@
+# STATUS (AI refreshes this from a repo audit at every session start)
+Last audit: 2026-12-09 14:50 IST by D Overall: 0/59 tasks
+
+| Stage | Owner | Task | Status (TODO/PARTIAL/DONE/BLOCKED) | Evidence / branch / note |
+|-------|-------|------|-------------------------------------|--------------------------|
+| 1 | D | 1.1 | TODO | Not started (monorepo scaffold) |
+| 1 | D | 1.2 | TODO | Not started (depends on 1.1) |
+| 1 | D | 1.3 | TODO | Not started (depends on 1.1) |
+| 1 | D | 1.4 | TODO | Not started (depends on 1.2, 1.3) |
+| 1 | D | 1.5 | TODO | Not started (depends on 1.3, 1.4) |
+| 1 | D | 1.6 | TODO | Not started (depends on 1.1) |
+| 2 | A | 2.1 | TODO | Depends on 1.4 verifyToken |
+| 2 | A | 2.2 | TODO | Depends on 1.4 / 2.1 |
+| 2 | A | 2.3 | TODO | Depends on 1.1 |
+| 2 | A | 2.4 | TODO | Depends on 2.1, 2.3 |
+| 2 | A | 2.5 | TODO | Depends on 1.4, 2.3 |
+| 2 | A | 2.6 | TODO | Depends on 2.3, 2.4 |
+| 3 | B | 3.1 | TODO | Depends on 1.1 (pure function) |
+| 3 | B | 3.2 | TODO | Depends on 3.1 |
+| 3 | B | 3.3 | TODO | Depends on 1.1 |
+| 3 | B | 3.4 | TODO | Depends on 3.1, 3.3 |
+| 3 | B | 3.5 | TODO | Depends on 1.2, 1.4, 3.1 |
+| 4 | C | 4.1 | TODO | Depends on 1.6 |
+| 4 | C | 4.2 | TODO | Depends on 1.6 |
+| 4 | C | 4.3 | TODO | Depends on 4.2 |
+| 4 | C | 4.4 | TODO | Depends on 4.2 |
+| 4 | C | 4.5 | TODO | Depends on 4.1-4.4 |
+| 5 | E | 5.1 | TODO | Depends on 1.6 |
+| 5 | E | 5.2 | TODO | Depends on 1.4, 5.1 |
+| 5 | E | 5.3 | TODO | Depends on 5.1 (mock until D/A ship) |
+| 5 | E | 5.4 | TODO | Depends on 5.1, 2.5 (mock until A ships) |
+| 5 | E | 5.5 | TODO | Depends on 3.5, 4.x, 5.1 |
+| 6 | A | 6.1 | TODO | Depends on Stage 2, 3 |
+| 6 | A | 6.2 | TODO | Depends on 6.1, 9.1 getTopRun (mock if missing) |
+| 6 | A | 6.3 | TODO | Depends on 3.3, 3.4, 6.1 |
+| 6 | A | 6.4 | TODO | Depends on 3.1, 6.3 |
+| 6 | A | 6.5 | TODO | Depends on 6.1-6.4 |
+| 6 | A | 6.6 | TODO | Depends on 3.1, 8.1, 9.2 (hook) |
+| 7 | C | 7.1 | TODO | Depends on Stage 4, 2.2 (mock socket until ready) |
+| 7 | C | 7.2 | TODO | Depends on Stage 4, 6 (mock server until ready) |
+| 7 | C | 7.3 | TODO | Depends on 7.1, 7.2 |
+| 7 | C | 7.4 | TODO | Depends on 7.2 |
+| 7 | C | 7.5 | TODO | Depends on 7.2 |
+| 7 | C | 7.6 | TODO | Depends on 7.1-7.5 |
+| 7 | C | 7.7 | TODO | P2 bonus; depends on 7.6 |
+| 8 | B | 8.1 | TODO | Depends on Stage 3 |
+| 8 | B | 8.2 | TODO | Depends on 8.1 |
+| 8 | B | 8.3 | TODO | Depends on 6.6 (REQUESTS.md with A), 8.1 |
+| 8 | B | 8.4 | TODO | Depends on 1.4, 8.3 |
+| 8 | B | 8.5 | TODO | Depends on Stage 2, 6, 8.1 |
+| 8 | B | 8.6 | TODO | Depends on Stage 2, 6 |
+| 9 | D | 9.1 | TODO | Depends on Stage 1 |
+| 9 | D | 9.2 | TODO | Depends on Stage 1, 6.6 hook |
+| 9 | D | 9.3 | TODO | Depends on 9.1, 9.2 |
+| 9 | D | 9.4 | TODO | Depends on 9.2 |
+| 9 | D | 9.5 | TODO | Depends on Stage 1, Stage 2/6 manager metrics |
+| 9 | D | 9.6 | TODO | Depends on 9.1-9.4, 8.3 |
+| 10 | E | 10.1 | TODO | Depends on 5.1, 9.3 |
+| 10 | E | 10.2 | TODO | Depends on 5.1, 9.4 |
+| 10 | E | 10.3 | TODO | Depends on 5.1, 9.1 |
+| 10 | E | 10.4 | TODO | Depends on 5.1, 8.4, 9.1, 9.5 |
+| 10 | E | 10.5 | TODO | Depends on 5.5, 7.4, 8.4 |
+| 10 | E | 10.6 | TODO | Depends on all P0/P1 features |
+| 10 | E | 10.7 | TODO | Depends on 10.6 |
