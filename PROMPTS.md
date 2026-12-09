@@ -23,3 +23,4 @@
 18. **Countdown Overlay (C, Stage 7.3):** Created `Countdown.jsx` full-screen `3-2-1-GO` overlay driven by `serverNow()` vs `startAt` with `onGo` auto-focus callback.
 19. **Race Track (C, Stage 7.4):** Built `Track.jsx` with up to 8 memoised racer lanes, highlighted own lane, translucent ghost car, and GPU-composited Framer Motion transform animation.
 20. **Results & WPM Chart (C, Stage 7.5):** Built `Results.jsx` with place medals, server-verified/flagged badges, Recharts WPM-per-second line chart, PB confetti, next-race timer, and guest sign-up prompt.
+21. **RaceRoom & WaitingRoom (C, Stage 7.6):** Implemented `WaitingRoom.jsx` and `RaceRoom.jsx` wiring full `WAITING -> COUNTDOWN -> RUNNING -> FINISHED` flow with `REQUESTS.md` route mount for E.
