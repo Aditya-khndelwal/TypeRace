@@ -7,6 +7,7 @@
 3. **Room Manager (A, Stage 2.3):** Implemented in-memory `room.manager.js` with 6-char code generator, `MAX_ROOM_SIZE` cap, quick-match, longest-present host reassignment, empty-room cleanup, and 6 unit tests.
 4. **Socket Auth (A, Stage 2.1):** Added `attachRealtime(io)` with `verifyToken` handshake auth, banned-user rejection, per-socket user context, and Socket.io auth integration tests.
 5. **Clock Sync (A, Stage 2.2):** Implemented `time:ping` / `time:pong` handler in `time.handlers.js` replying `{ t0, serverNow }` with integration test.
+6. **Matchmaking (A, Stage 2.4):** Implemented `room:quick` and `room:join` in `rooms.handlers.js`, emitting `room:state` without text body and tested up to 8-player cap.
 3. **Server Core (D, Stage 1.2):** Implemented env loader, Mongo connector, helmet/cors/mongo-sanitize/rate-limit, central error middleware, `GET /api/v1/health`, and `http+socket.io` server bootstrap.
 4. **Database Models (D, Stage 1.3):** Added all 8 Mongoose models (`users`, `texts`, `rooms`, `races`, `keystrokes`, `personalbests`, `keystats`, `flags`) with history, PB uniqueness, and TTL indexes.
 5. **Authentication (D, Stage 1.4):** Built `/auth/register`, `/auth/login`, `/auth/guest`, `/auth/me`, `requireAuth`/`requireRole`/`requireRacer`, banned-user rejection, and `verifyToken` for sockets.
