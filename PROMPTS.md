@@ -17,3 +17,4 @@
 13. **Integrity Capture (C, Stage 4.3):** Added paste blocking and `paste`/`blur`/`focus` integrity event reporting to `useTyping.js` for `race:meta`, verified with unit tests.
 14. **Keystroke Batcher (C, Stage 4.4):** Built `createKeystrokeBatcher` and `useKeystrokeBatcher` emitting `{seq, keys[]}` every 200 ms (max 60 keys, flush on finish), verified with fake-timer unit tests.
 15. **Live Readout & TypingLab (C, Stage 4.5):** Added display-only `computeLocalReadout` and `RaceTypingLab.jsx` with `TypingLab` tests + `REQUESTS.md` route mount request for E.
+16. **Clock Sync Hook (C, Stage 7.1):** Implemented `useClockSync.js` (5 `time:ping` samples, median RTT/offset, `serverNow()`) verified with a 5-minute clock-skew fake-socket test.
