@@ -1,5 +1,5 @@
 # STATUS (AI refreshes this from a repo audit at every session start)
-Last audit: 2026-12-09 16:04 IST by C Overall: 20/59 tasks (3 partial)
+Last audit: 2026-12-09 16:08 IST by C Overall: 21/59 tasks (3 partial)
 
 | Stage | Owner | Task | Status (TODO/PARTIAL/DONE/BLOCKED) | Evidence / branch / note |
 |-------|-------|------|-------------------------------------|--------------------------|
@@ -42,7 +42,7 @@ Last audit: 2026-12-09 16:04 IST by C Overall: 20/59 tasks (3 partial)
 | 7 | C | 7.4 | DONE | stage-7/track merged to main; Track.jsx (Framer Motion CSS transform) + Track.test.jsx pass |
 | 7 | C | 7.5 | DONE | stage-7/results merged to main; Results.jsx + Recharts chart + Results.test.jsx pass |
 | 7 | C | 7.6 | PARTIAL | stage-7/race-room merged to main; WaitingRoom + RaceRoom.jsx + test pass; awaiting E route mount & A live server |
-| 7 | C | 7.7 | TODO | P2 bonus; depends on 7.6 |
+| 7 | C | 7.7 | DONE | stage-7/themes-and-sound merged to main; 4 themes, fontSize, Web Audio click + persistence test pass |
 | 8 | B | 8.1 | TODO | Depends on Stage 3 |
 | 8 | B | 8.2 | TODO | Depends on 8.1 |
 | 8 | B | 8.3 | TODO | Depends on 6.6 (REQUESTS.md with A), 8.1 |
