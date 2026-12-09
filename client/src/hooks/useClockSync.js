@@ -143,4 +143,18 @@ export function useClockSync(socket, options = {}) {
   };
 }
 
+export function getCountdownLabel(remainingMs, goDisplayMs = 650) {
+  if (typeof remainingMs !== 'number' || Number.isNaN(remainingMs)) {
+    return null;
+  }
+  if (remainingMs > 0) {
+    const sec = Math.ceil(remainingMs / 1000);
+    return String(Math.min(5, Math.max(1, sec)));
+  }
+  if (remainingMs > -goDisplayMs) {
+    return 'GO';
+  }
+  return null;
+}
+
 export default useClockSync;
