@@ -1,5 +1,5 @@
 # STATUS (AI refreshes this from a repo audit at every session start)
-Last audit: 2026-12-09 15:21 IST by A Overall: 15/59 tasks (2 partial)
+Last audit: 2026-12-09 16:00 IST by A Overall: 28/59 tasks (2 partial)
 
 | Stage | Owner | Task | Status (TODO/PARTIAL/DONE/BLOCKED) | Evidence / branch / note |
 |-------|-------|------|-------------------------------------|--------------------------|
@@ -19,12 +19,12 @@ Last audit: 2026-12-09 15:21 IST by A Overall: 15/59 tasks (2 partial)
 | 3 | B | 3.2 | DONE | stage-3/scoring-engine merged to main; scoring.test.js (7/7) incl. Neha case pass |
 | 3 | B | 3.3 | DONE | stage-3/batch-ingestion merged to main; createTracker + batch.test.js (5/5) pass |
 | 3 | B | 3.4 | DONE | stage-3/batch-ingestion merged to main; createSocketRateLimiter + series/keyStats verified |
-| 3 | B | 3.5 | PARTIAL | stage-3/practice-route merged to main; practice.test.js (3/3) passes; waiting on D to mount in app.js (REQUESTS.md) |
-| 4 | C | 4.1 | TODO | Depends on 1.6 |
-| 4 | C | 4.2 | TODO | Depends on 1.6 |
-| 4 | C | 4.3 | TODO | Depends on 4.2 |
-| 4 | C | 4.4 | TODO | Depends on 4.2 |
-| 4 | C | 4.5 | TODO | Depends on 4.1-4.4 |
+| 3 | B | 3.5 | DONE | stage-3/practice-route merged; mounted in app.js per REQUESTS.md; practice.test.js (3/3) pass |
+| 4 | C | 4.1 | DONE | stage-4/typing-area merged to main; TypingArea + TypingArea.test.jsx (2/2), lint, build pass |
+| 4 | C | 4.2 | DONE | stage-4/use-typing merged to main; useTyping.js + useTyping.test.js (2/2) + lint pass |
+| 4 | C | 4.3 | DONE | stage-4/integrity-capture merged to main; paste block + blur/focus callbacks tested (3/3) |
+| 4 | C | 4.4 | DONE | stage-4/keystroke-batcher merged to main; 200ms batcher + fake-timer tests (2/2) + lint pass |
+| 4 | C | 4.5 | PARTIAL | stage-4/typing-lab merged to main; RaceTypingLab.jsx + tests (2/2) pass; waiting on E to mount /typing-lab in App.jsx (REQUESTS.md) |
 | 5 | E | 5.1 | TODO | Depends on 1.6 |
 | 5 | E | 5.2 | TODO | Depends on 1.4, 5.1 |
 | 5 | E | 5.3 | TODO | Depends on 5.1 (mock until D/A ship) |
@@ -36,20 +36,20 @@ Last audit: 2026-12-09 15:21 IST by A Overall: 15/59 tasks (2 partial)
 | 6 | A | 6.4 | TODO | Depends on 3.1, 6.3 |
 | 6 | A | 6.5 | TODO | Depends on 6.1-6.4 |
 | 6 | A | 6.6 | TODO | Depends on 3.1, 8.1, 9.2 (hook) |
-| 7 | C | 7.1 | TODO | Depends on Stage 4, 2.2 (mock socket until ready) |
-| 7 | C | 7.2 | TODO | Depends on Stage 4, 6 (mock server until ready) |
-| 7 | C | 7.3 | TODO | Depends on 7.1, 7.2 |
-| 7 | C | 7.4 | TODO | Depends on 7.2 |
+| 7 | C | 7.1 | DONE | stage-7/clock-sync merged to main; useClockSync.js + 5-min offset test pass |
+| 7 | C | 7.2 | DONE | stage-7/socket-and-race-hook merged to main; socket.js + useRace.js + useRace.test.js pass |
+| 7 | C | 7.3 | DONE | stage-7/countdown merged to main; Countdown.jsx + Countdown.test.jsx + lint pass |
+| 7 | C | 7.4 | DONE | stage-7/track merged to main; Track.jsx (Framer Motion CSS transform) + Track.test.jsx pass |
 | 7 | C | 7.5 | TODO | Depends on 7.2 |
 | 7 | C | 7.6 | TODO | Depends on 7.1-7.5 |
 | 7 | C | 7.7 | TODO | P2 bonus; depends on 7.6 |
-| 8 | B | 8.1 | TODO | Depends on Stage 3 |
-| 8 | B | 8.2 | TODO | Depends on 8.1 |
+| 8 | B | 8.1 | DONE | stage-8/anticheat-engine merged to main; anticheat.service.js pure 6-signal analyse |
+| 8 | B | 8.2 | DONE | stage-8/anticheat-engine merged to main; anticheat.test.js pass |
 | 8 | B | 8.3 | TODO | Depends on 6.6 (REQUESTS.md with A), 8.1 |
-| 8 | B | 8.4 | TODO | Depends on 1.4, 8.3 |
+| 8 | B | 8.4 | DONE | stage-8/replay-admin-flags merged to main; replay & adminFlags routes + tests pass (awaiting app.js mount) |
 | 8 | B | 8.5 | TODO | Depends on Stage 2, 6, 8.1 |
 | 8 | B | 8.6 | TODO | Depends on Stage 2, 6 |
-| 9 | D | 9.1 | TODO | Depends on Stage 1 |
+| 9 | D | 9.1 | DONE | stage-9/texts merged to main; texts.test.js (3/3) + lint pass |
 | 9 | D | 9.2 | TODO | Depends on Stage 1, 6.6 hook |
 | 9 | D | 9.3 | TODO | Depends on 9.1, 9.2 |
 | 9 | D | 9.4 | TODO | Depends on 9.2 |
