@@ -6,8 +6,10 @@ import TypingArea from '../components/TypingArea.jsx';
 import WaitingRoom from '../components/WaitingRoom.jsx';
 import { useKeystrokeBatcher } from '../hooks/useKeystrokeBatcher.js';
 import { useRace } from '../hooks/useRace.js';
+import { useRaceSettings } from '../hooks/useRaceSettings.js';
 import { computeLocalReadout, useTyping } from '../hooks/useTyping.js';
 import { getSocket } from '../socket.js';
+import { playKeypressClick } from '../themes.js';
 
 const NEXT_RACE_SECONDS = 8;
 
@@ -29,6 +31,7 @@ export default function RaceRoom({
   );
 
   const race = useRace(socket);
+  const { theme, fontSize, sound, themes, setTheme, setFontSize, toggleSound } = useRaceSettings();
   const typingRef = useRef(null);
   const [raceStartPerf, setRaceStartPerf] = useState(null);
   const [elapsedMs, setElapsedMs] = useState(0);
@@ -69,6 +72,16 @@ export default function RaceRoom({
     [race]
   );
 
+  const handleKeyEvent = useCallback(
+    (ev) => {
+      pushKey(ev);
+      if (sound) {
+        playKeypressClick(false);
+      }
+    },
+    [pushKey, sound]
+  );
+
   const {
     state,
     done,
@@ -80,7 +93,7 @@ export default function RaceRoom({
   } = useTyping(race.text, {
     disabled: !isRunning || !race.text,
     startTimestamp: raceStartPerf,
-    onKeyEvent: pushKey,
+    onKeyEvent: handleKeyEvent,
     onFinish: flushBatcher,
     onIntegrityEvent: handleIntegrity,
   });
@@ -149,16 +162,48 @@ export default function RaceRoom({
               {race.synced ? `Clock synced (${Math.round(race.rtt)} ms RTT)` : 'Syncing clock...'}
             </p>
           </div>
-          {isRunning && (
-            <div className="flex items-center gap-4 rounded-xl bg-surface px-4 py-2 border border-pending/20 font-mono text-sm">
-              <span>
-                Live: <strong className="text-accent">{readout.wpm} WPM</strong>
-              </span>
-              <span>
-                Acc: <strong className="text-correct">{readout.accuracy}%</strong>
-              </span>
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Theme"
+              value={theme}
+              onChange={(e) => setTheme(e.target.value)}
+              className="rounded-lg bg-surface border border-pending/25 px-2.5 py-1.5 text-xs text-correct outline-none focus:border-accent"
+            >
+              {themes.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Font size"
+              value={fontSize}
+              onChange={(e) => setFontSize(Number(e.target.value))}
+              className="rounded-lg bg-surface border border-pending/25 px-2.5 py-1.5 text-xs text-correct outline-none focus:border-accent"
+            >
+              <option value={22}>22px</option>
+              <option value={24}>24px</option>
+              <option value={26}>26px</option>
+            </select>
+            <button
+              type="button"
+              onClick={toggleSound}
+              aria-pressed={sound}
+              className="rounded-lg bg-surface border border-pending/25 px-2.5 py-1.5 text-xs text-correct hover:border-accent/60 transition"
+            >
+              Sound: {sound ? 'On' : 'Off'}
+            </button>
+            {isRunning && (
+              <div className="flex items-center gap-4 rounded-xl bg-surface px-4 py-2 border border-pending/20 font-mono text-sm">
+                <span>
+                  Live: <strong className="text-accent">{readout.wpm} WPM</strong>
+                </span>
+                <span>
+                  Acc: <strong className="text-correct">{readout.accuracy}%</strong>
+                </span>
+              </div>
+            )}
+          </div>
         </header>
 
         {race.error && (
@@ -200,6 +245,7 @@ export default function RaceRoom({
             text={race.text || 'Get ready... text reveals at GO'}
             charStates={race.text ? state.charStates : []}
             cursorIndex={race.text ? state.cursorIndex : 0}
+            fontSize={fontSize}
             disabled={!isRunning || !race.text || done}
             onKeyDown={handleKeyDown}
             onPaste={handlePaste}
