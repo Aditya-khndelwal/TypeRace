@@ -1,2 +1,39 @@
-// Entrypoint placeholder — Stage 1.2 wires Express, MongoDB, and Socket.io here.
-console.log('TypeRace server scaffold ready');
+import http from 'node:http';
+import { Server as SocketIOServer } from 'socket.io';
+import app from './app.js';
+import { env } from './config/env.js';
+import { connectDB } from './config/db.js';
+
+export function createServer() {
+  const httpServer = http.createServer(app);
+  const io = new SocketIOServer(httpServer, {
+    cors: {
+      origin: env.clientUrl,
+      credentials: true,
+    },
+  });
+
+  // Realtime handlers (Stage 2, Owner A) attach to `io` here.
+  return { app, httpServer, io };
+}
+
+export async function startServer() {
+  await connectDB();
+  const { httpServer } = createServer();
+  return new Promise((resolve) => {
+    httpServer.listen(env.port, () => {
+      console.log(`TypeRace server listening on port ${env.port}`);
+      resolve(httpServer);
+    });
+  });
+}
+
+const isMainModule =
+  process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/'));
+
+if (isMainModule) {
+  startServer().catch((err) => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  });
+}

@@ -1,0 +1,45 @@
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import mongoSanitize from 'express-mongo-sanitize';
+import { env } from './config/env.js';
+import { authRateLimiter } from './middlewares/rateLimit.middleware.js';
+import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
+
+export function createApp({ testRoutes } = {}) {
+  const app = express();
+
+  app.use(helmet());
+  app.use(
+    cors({
+      origin: env.clientUrl,
+      credentials: true,
+    })
+  );
+  app.use(express.json({ limit: '1mb' }));
+  app.use(mongoSanitize());
+
+  app.get('/api/v1/health', (_req, res) => {
+    res.status(200).json({
+      success: true,
+      data: {
+        status: 'ok',
+        timestamp: new Date().toISOString(),
+      },
+    });
+  });
+
+  app.use('/api/v1/auth', authRateLimiter);
+
+  if (typeof testRoutes === 'function') {
+    testRoutes(app);
+  }
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+
+  return app;
+}
+
+const app = createApp();
+export default app;
