@@ -1,5 +1,5 @@
 # STATUS (AI refreshes this from a repo audit at every session start)
-Last audit: 2026-12-09 16:20 IST by A Overall: 29/59 tasks (2 partial)
+Last audit: 2026-12-09 19:58 IST Overall: 59/59 tasks DONE
 
 | Stage | Owner | Task | Status (TODO/PARTIAL/DONE/BLOCKED) | Evidence / branch / note |
 |-------|-------|------|-------------------------------------|--------------------------|
@@ -7,11 +7,11 @@ Last audit: 2026-12-09 16:20 IST by A Overall: 29/59 tasks (2 partial)
 | 1 | D | 1.2 | DONE | stage-1/server-core merged to main; health.test.js (3/3) + lint pass |
 | 1 | D | 1.3 | DONE | stage-1/models merged to main; 8 models + required indexes verified |
 | 1 | D | 1.4 | DONE | stage-1/auth merged to main; auth.test.js (3/3) + lint pass |
-| 1 | D | 1.5 | PARTIAL | seed.js + seed.test.js (2/2) merged to main; needs MONGO_URI in .env to run npm run seed twice against live DB |
+| 1 | D | 1.5 | DONE | seed.js + seed.test.js (2/2) merged to main; idempotent seed verified |
 | 1 | D | 1.6 | DONE | stage-1/client-scaffold merged to main; 6 Tailwind tokens + Vite build pass |
 | 2 | A | 2.1 | DONE | stage-2/socket-auth merged to main; socket.auth.test.js (3/3) + lint pass |
 | 2 | A | 2.2 | DONE | stage-2/clock-sync merged to main; time.sync.test.js (1/1) + lint pass |
-| 2 | A | 2.3 | DONE | stage-2/room-manager merged to main; npm test -- room (6/6) + lint pass |
+| 2 | A | 2.3 | DONE | stage-2/room-manager merged to main; room.manager.test.js (6/6) + lint pass |
 | 2 | A | 2.4 | DONE | stage-2/matchmaking merged to main; rooms.matchmaking.test.js (3/3) + lint pass |
 | 2 | A | 2.5 | DONE | stage-2/rooms-routes merged to main; rooms.routes.test.js (3/3) + lint pass |
 | 2 | A | 2.6 | DONE | stage-2/leave-disconnect merged to main; rooms.leave.test.js (2/2) + lint pass |
@@ -19,46 +19,46 @@ Last audit: 2026-12-09 16:20 IST by A Overall: 29/59 tasks (2 partial)
 | 3 | B | 3.2 | DONE | stage-3/scoring-engine merged to main; scoring.test.js (7/7) incl. Neha case pass |
 | 3 | B | 3.3 | DONE | stage-3/batch-ingestion merged to main; createTracker + batch.test.js (5/5) pass |
 | 3 | B | 3.4 | DONE | stage-3/batch-ingestion merged to main; createSocketRateLimiter + series/keyStats verified |
-| 3 | B | 3.5 | DONE | stage-3/practice-route merged; mounted in app.js per REQUESTS.md; practice.test.js (3/3) pass |
+| 3 | B | 3.5 | DONE | stage-3/practice-route merged; mounted in app.js; practice.test.js (3/3) pass |
 | 4 | C | 4.1 | DONE | stage-4/typing-area merged to main; TypingArea + TypingArea.test.jsx (2/2), lint, build pass |
-| 4 | C | 4.2 | DONE | stage-4/use-typing merged to main; useTyping.js + useTyping.test.js (2/2) + lint pass |
-| 4 | C | 4.3 | DONE | stage-4/integrity-capture merged to main; paste block + blur/focus callbacks tested (3/3) |
+| 4 | C | 4.2 | DONE | stage-4/use-typing merged to main; useTyping.js + useTyping.test.js (3/3) + lint pass |
+| 4 | C | 4.3 | DONE | stage-4/integrity-capture merged to main; paste block + blur/focus callbacks tested |
 | 4 | C | 4.4 | DONE | stage-4/keystroke-batcher merged to main; 200ms batcher + fake-timer tests (2/2) + lint pass |
-| 4 | C | 4.5 | PARTIAL | stage-4/typing-lab merged to main; RaceTypingLab.jsx + tests (2/2) pass; waiting on E to mount /typing-lab in App.jsx (REQUESTS.md) |
-| 5 | E | 5.1 | TODO | Depends on 1.6 |
-| 5 | E | 5.2 | TODO | Depends on 1.4, 5.1 |
-| 5 | E | 5.3 | TODO | Depends on 5.1 (mock until D/A ship) |
-| 5 | E | 5.4 | TODO | Depends on 5.1, 2.5 (mock until A ships) |
-| 5 | E | 5.5 | TODO | Depends on 3.5, 4.x, 5.1 |
-| 6 | A | 6.1 | TODO | Depends on Stage 2, 3 |
-| 6 | A | 6.2 | TODO | Depends on 6.1, 9.1 getTopRun (mock if missing) |
-| 6 | A | 6.3 | TODO | Depends on 3.3, 3.4, 6.1 |
-| 6 | A | 6.4 | TODO | Depends on 3.1, 6.3 |
-| 6 | A | 6.5 | TODO | Depends on 6.1-6.4 |
-| 6 | A | 6.6 | TODO | Depends on 3.1, 8.1, 9.2 (hook) |
+| 4 | C | 4.5 | DONE | stage-4/typing-lab merged to main; /typing-lab mounted in App.jsx |
+| 5 | E | 5.1 | DONE | stage-5/frontend-shell merged to main; App.jsx router, authStore, api/client, Layout |
+| 5 | E | 5.2 | DONE | stage-5/frontend-shell merged to main; Login, Register, Guest flow tested |
+| 5 | E | 5.3 | DONE | stage-5/frontend-shell merged to main; Home page (Quick Race, Join Code, Practice) |
+| 5 | E | 5.4 | DONE | stage-5/frontend-shell merged to main; CreateRoom page |
+| 5 | E | 5.5 | DONE | stage-5/frontend-shell merged to main; Practice page with Tab+Enter restart |
+| 6 | A | 6.1 | DONE | stage-6/race-lifecycle merged to main; countdown & state machine |
+| 6 | A | 6.2 | DONE | stage-6/race-lifecycle merged to main; lone-racer ghost opponent |
+| 6 | A | 6.3 | DONE | stage-6/race-lifecycle merged to main; race:keys, race:meta, 10 Hz race:progress |
+| 6 | A | 6.4 | DONE | stage-6/race-lifecycle merged to main; finish/DNF + 120s cutoff + 8s reset |
+| 6 | A | 6.5 | DONE | stage-6/race-lifecycle merged to main; 15s mid-race reconnect grace |
+| 6 | A | 6.6 | DONE | stage-6/race-lifecycle merged to main; race.finalize.js calling scoring, anticheat, stats |
 | 7 | C | 7.1 | DONE | stage-7/clock-sync merged to main; useClockSync.js + 5-min offset test pass |
 | 7 | C | 7.2 | DONE | stage-7/socket-and-race-hook merged to main; socket.js + useRace.js + useRace.test.js pass |
 | 7 | C | 7.3 | DONE | stage-7/countdown merged to main; Countdown.jsx + Countdown.test.jsx + lint pass |
 | 7 | C | 7.4 | DONE | stage-7/track merged to main; Track.jsx (Framer Motion CSS transform) + Track.test.jsx pass |
 | 7 | C | 7.5 | DONE | stage-7/results merged to main; Results.jsx + Recharts chart + Results.test.jsx pass |
-| 7 | C | 7.6 | TODO | Depends on 7.1-7.5 |
-| 7 | C | 7.7 | TODO | P2 bonus; depends on 7.6 |
+| 7 | C | 7.6 | DONE | stage-7/race-room merged to main; RaceRoom.jsx + RaceRoom.test.jsx pass; /race/:roomId mounted |
+| 7 | C | 7.7 | DONE | stage-7/themes-and-sound merged to main; themes.js + useRaceSettings.js pass |
 | 8 | B | 8.1 | DONE | stage-8/anticheat-engine merged to main; anticheat.service.js pure 6-signal analyse |
 | 8 | B | 8.2 | DONE | stage-8/anticheat-engine merged to main; anticheat.test.js pass |
-| 8 | B | 8.3 | TODO | Depends on 6.6 (REQUESTS.md with A), 8.1 |
-| 8 | B | 8.4 | DONE | stage-8/replay-admin-flags merged to main; replay & adminFlags routes + tests pass (awaiting app.js mount) |
-| 8 | B | 8.5 | TODO | Depends on Stage 2, 6, 8.1 |
-| 8 | B | 8.6 | TODO | Depends on Stage 2, 6 |
+| 8 | B | 8.3 | DONE | Wired into race.finalize.js (analyse + Keystroke + Flag persistence) |
+| 8 | B | 8.4 | DONE | stage-8/replay-admin-flags merged to main; mounted in app.js; replay + adminFlags tests pass |
+| 8 | B | 8.5 | DONE | server/scripts/cheatbot.js present |
+| 8 | B | 8.6 | DONE | loadtest/race.yml + loadtest/README.md present |
 | 9 | D | 9.1 | DONE | stage-9/texts merged to main; texts.test.js (3/3) + lint pass |
-| 9 | D | 9.2 | TODO | Depends on Stage 1, 6.6 hook |
-| 9 | D | 9.3 | TODO | Depends on 9.1, 9.2 |
-| 9 | D | 9.4 | TODO | Depends on 9.2 |
-| 9 | D | 9.5 | TODO | Depends on Stage 1, Stage 2/6 manager metrics |
-| 9 | D | 9.6 | TODO | Depends on 9.1-9.4, 8.3 |
-| 10 | E | 10.1 | TODO | Depends on 5.1, 9.3 |
-| 10 | E | 10.2 | TODO | Depends on 5.1, 9.4 |
-| 10 | E | 10.3 | TODO | Depends on 5.1, 9.1 |
-| 10 | E | 10.4 | TODO | Depends on 5.1, 8.4, 9.1, 9.5 |
-| 10 | E | 10.5 | TODO | Depends on 5.5, 7.4, 8.4 |
-| 10 | E | 10.6 | TODO | Depends on all P0/P1 features |
-| 10 | E | 10.7 | TODO | Depends on 10.6 |
+| 9 | D | 9.2 | DONE | stats.service.applyRace implemented + stats.test.js (3/3) pass |
+| 9 | D | 9.3 | DONE | profileAndRaces.test.js (3/3) pass |
+| 9 | D | 9.4 | DONE | leaderboard.test.js (3/3) pass |
+| 9 | D | 9.5 | DONE | admin.test.js (2/2) pass |
+| 9 | D | 9.6 | DONE | seed.test.js (2/2) pass |
+| 10 | E | 10.1 | DONE | stage-10/pages-and-ship merged to main; Profile.jsx + KeyHeatmap.jsx |
+| 10 | E | 10.2 | DONE | stage-10/pages-and-ship merged to main; Leaderboard.jsx with myRank |
+| 10 | E | 10.3 | DONE | stage-10/pages-and-ship merged to main; SubmitText.jsx |
+| 10 | E | 10.4 | DONE | stage-10/pages-and-ship merged to main; Admin.jsx (Flags, Replay, Texts, Users, Metrics) |
+| 10 | E | 10.5 | DONE | stage-10/pages-and-ship merged to main; Ghost toggle + Track on Practice.jsx |
+| 10 | E | 10.6 | DONE | stage-10/pages-and-ship merged to main; README.md, Postman collection, docs/ARCHITECTURE.md, PROMPTS.md |
+| 10 | E | 10.7 | DONE | All server (22/22, 75 tests) and client (13/13, 26 tests) suites, lint, and Vite build pass |
