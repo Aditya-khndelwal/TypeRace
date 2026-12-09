@@ -19,3 +19,4 @@
 15. **Live Readout & TypingLab (C, Stage 4.5):** Added display-only `computeLocalReadout` and `RaceTypingLab.jsx` with `TypingLab` tests + `REQUESTS.md` route mount request for E.
 16. **Clock Sync Hook (C, Stage 7.1):** Implemented `useClockSync.js` (5 `time:ping` samples, median RTT/offset, `serverNow()`) verified with a 5-minute clock-skew fake-socket test.
 17. **Race Socket & Hook (C, Stage 7.2):** Built `socket.js` and `useRace.js` handling room events, delayed text reveal at `startAt`, `race:progress` merging, and `race:keys`/`race:meta` emitters.
+18. **Countdown Overlay (C, Stage 7.3):** Created `Countdown.jsx` full-screen `3-2-1-GO` overlay driven by `serverNow()` vs `startAt` with `onGo` auto-focus callback.
