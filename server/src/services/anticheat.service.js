@@ -211,20 +211,20 @@ export function compressKeystrokes(keys) {
   return keys
     .filter((ev) => ev && typeof ev.k === 'string' && typeof ev.t === 'number')
     .map((ev) => {
-      const code = ev.k === 'Backspace' ? 'Backspace' : ev.k.codePointAt(0);
+      const code = ev.k === 'Backspace' ? 8 : ev.k.codePointAt(0);
       return [code, Math.round(ev.t)];
     });
 }
 
 /**
- * Decompress [[charCodeOrKey, tMs]] back into [{ k, t }] for replay.
+ * Decompress [[charCode, tMs]] back into [{ k, t }] for replay.
  */
 export function decompressKeystrokes(compressed) {
   if (!Array.isArray(compressed)) {
     return [];
   }
-  return compressed.map(([codeOrKey, t]) => ({
-    k: typeof codeOrKey === 'number' ? String.fromCodePoint(codeOrKey) : String(codeOrKey),
+  return compressed.map(([code, t]) => ({
+    k: Number(code) === 8 ? 'Backspace' : String.fromCodePoint(Number(code)),
     t: Number(t) || 0,
   }));
 }
