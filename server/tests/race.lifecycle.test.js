@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { io as createClient } from 'socket.io-client';
-import mongoose from 'mongoose';
+import { generateUuid } from '../src/config/db.js';
 import { createServer } from '../src/server.js';
 import { attachRealtime } from '../src/realtime/index.js';
 import { createRoomManager } from '../src/services/room.manager.js';
@@ -74,7 +74,7 @@ describe('Race lifecycle & finalization (Stage 6)', () => {
         reconnectGraceMs: 120,
         flushTimeoutMs: 20,
         getRandomTextFn: async (mode) => ({
-          _id: new mongoose.Types.ObjectId(),
+          _id: generateUuid(),
           body: sampleText,
           mode,
         }),
@@ -220,9 +220,9 @@ describe('Race lifecycle & finalization (Stage 6)', () => {
     const keys = text.split('').map((k, i) => ({ k, t: 200 + i * 20 }));
     tracker.ingest({ seq: 0, keys });
 
-    const userId = new mongoose.Types.ObjectId().toString();
-    const textId = new mongoose.Types.ObjectId().toString();
-    const raceId = new mongoose.Types.ObjectId().toString();
+    const userId = generateUuid();
+    const textId = generateUuid();
+    const raceId = generateUuid();
 
     const room = {
       code: 'TST123',
@@ -250,16 +250,14 @@ describe('Race lifecycle & finalization (Stage 6)', () => {
       ]),
     };
 
-    const RaceModel = { create: vi.fn(async (doc) => ({ ...doc, _id: doc._id })) };
-    const KeystrokeModel = { findOneAndUpdate: vi.fn(async () => ({})) };
-    const FlagModel = { create: vi.fn(async () => ({})) };
+    const createRace = vi.fn(async (doc) => ({ ...doc }));
+    const upsertKeystroke = vi.fn(async () => ({}));
+    const createFlag = vi.fn(async () => ({}));
     const applyRaceFn = vi.fn(async () => ({ isNewPersonalBest: false }));
 
     const { results } = await finalizeRace(room, race, {
       persistToDb: true,
-      RaceModel,
-      KeystrokeModel,
-      FlagModel,
+      persistHooks: { createRace, upsertKeystroke, createFlag },
       applyRaceFn,
       flushTimeoutMs: 10,
     });
@@ -267,9 +265,9 @@ describe('Race lifecycle & finalization (Stage 6)', () => {
     expect(results).toHaveLength(1);
     expect(results[0].flagged).toBe(true);
     expect(results[0].reasons).toContain('PASTE');
-    expect(RaceModel.create).toHaveBeenCalledTimes(1);
+    expect(createRace).toHaveBeenCalledTimes(1);
     expect(applyRaceFn).toHaveBeenCalledTimes(1);
-    expect(KeystrokeModel.findOneAndUpdate).toHaveBeenCalledTimes(1);
-    expect(FlagModel.create).toHaveBeenCalledTimes(1);
+    expect(upsertKeystroke).toHaveBeenCalledTimes(1);
+    expect(createFlag).toHaveBeenCalledTimes(1);
   });
 });

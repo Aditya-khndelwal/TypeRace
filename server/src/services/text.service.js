@@ -1,5 +1,5 @@
-import { Text } from '../models/Text.model.js';
-import { Keystroke } from '../models/Keystroke.model.js';
+import { getSupabase, isValidUuid } from '../config/db.js';
+import { mapText } from '../utils/dbHelpers.js';
 
 export const TEXT_MODES = ['QUOTE', 'CODE', 'HINGLISH', 'NUMBERS'];
 export const TEXT_DIFFICULTIES = ['EASY', 'MEDIUM', 'HARD'];
@@ -31,44 +31,53 @@ export function validateAndNormalizeTextBody(rawBody) {
  * Picks a random ACTIVE text for the given mode (or any mode if omitted).
  */
 export async function getRandomText(mode) {
-  const filter = { status: 'ACTIVE' };
+  const supabase = getSupabase();
+  let query = supabase.from('texts').select('*').eq('status', 'ACTIVE');
   if (mode && TEXT_MODES.includes(mode)) {
-    filter.mode = mode;
+    query = query.eq('mode', mode);
   }
-
-  const count = await Text.countDocuments(filter);
-  if (count === 0) {
+  const { data: rows, error } = await query;
+  if (error || !rows || rows.length === 0) {
     return null;
   }
-
-  const skip = Math.floor(Math.random() * count);
-  return Text.findOne(filter).skip(skip).lean();
+  const pick = rows[Math.floor(Math.random() * rows.length)];
+  return mapText(pick);
 }
 
 /**
  * Fetches the top run's keystrokes, WPM, and userId for a given text (for ghost races).
  */
 export async function getTopRun(textId) {
-  const text = await Text.findById(textId).select('topRun').lean();
-  if (!text?.topRun?.raceId || !text?.topRun?.userId) {
+  if (!isValidUuid(String(textId))) {
+    return null;
+  }
+  const supabase = getSupabase();
+  const { data: textRow } = await supabase
+    .from('texts')
+    .select('top_run')
+    .eq('id', String(textId))
+    .maybeSingle();
+
+  const topRun = textRow?.top_run;
+  if (!topRun?.raceId || !topRun?.userId) {
     return null;
   }
 
-  const keystrokeDoc = await Keystroke.findOne({
-    raceId: text.topRun.raceId,
-    userId: text.topRun.userId,
-  })
+  const { data: keystrokeRow } = await supabase
+    .from('keystrokes')
     .select('keys')
-    .lean();
+    .eq('race_id', String(topRun.raceId))
+    .eq('user_id', String(topRun.userId))
+    .maybeSingle();
 
-  if (!keystrokeDoc) {
+  if (!keystrokeRow) {
     return null;
   }
 
   return {
-    keys: keystrokeDoc.keys || [],
-    wpm: text.topRun.wpm,
-    userId: text.topRun.userId.toString(),
+    keys: keystrokeRow.keys || [],
+    wpm: topRun.wpm,
+    userId: String(topRun.userId),
   };
 }
 

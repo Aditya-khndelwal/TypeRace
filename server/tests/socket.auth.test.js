@@ -1,9 +1,9 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { io as createClient } from 'socket.io-client';
 import { createServer } from '../src/server.js';
 import { attachRealtime } from '../src/realtime/index.js';
 import { signAccessToken, signGuestToken } from '../src/services/auth.service.js';
-import { User } from '../src/models/User.model.js';
+import { generateUuid, getSupabase, resetTestDB } from '../src/config/db.js';
 
 function connectSocket(url, auth) {
   return new Promise((resolve, reject) => {
@@ -12,7 +12,10 @@ function connectSocket(url, auth) {
       transports: ['websocket'],
       reconnection: false,
     });
-    client.once('connect', () => resolve(client));
+    const whoamiPromise = new Promise((res) => {
+      client.once('whoami', res);
+    });
+    client.once('connect', () => resolve({ client, whoamiPromise }));
     client.once('connect_error', (err) => {
       client.close();
       reject(err);
@@ -44,8 +47,8 @@ describe('Socket.io handshake auth (Stage 2.1)', () => {
     });
   });
 
-  beforeEach(() => {
-    vi.restoreAllMocks();
+  beforeEach(async () => {
+    await resetTestDB();
   });
 
   afterAll(async () => {
@@ -58,83 +61,41 @@ describe('Socket.io handshake auth (Stage 2.1)', () => {
     }
   });
 
-  it('rejects unauthenticated sockets', async () => {
-    await expect(connectSocket(url, {})).rejects.toThrow(/token/i);
+  it('rejects connections without a token', async () => {
+    await expect(connectSocket(url, {})).rejects.toThrow(/Authentication token is required/i);
   });
 
-  it('rejects banned registered users', async () => {
-    vi.spyOn(User, 'findById').mockReturnValue({
-      select: () => ({
-        lean: async () => ({
-          _id: { toString: () => 'u-banned' },
-          username: 'cheater',
-          role: 'RACER',
-          isBanned: true,
-        }),
-      }),
-    });
+  it('accepts valid guest tokens and populates socket.user', async () => {
+    const { token } = signGuestToken('SpeedyGuest');
+    const { client, whoamiPromise } = await connectSocket(url, { token });
+    connectedSockets.push(client);
 
-    const token = signAccessToken({
-      _id: { toString: () => 'u-banned' },
-      username: 'cheater',
-      role: 'RACER',
-    });
+    const whoami = await whoamiPromise;
 
-    await expect(connectSocket(url, { token })).rejects.toThrow(/banned/i);
+    expect(whoami.isGuest).toBe(true);
+    expect(whoami.role).toBe('GUEST');
+    expect(whoami.name).toBe('SpeedyGuest');
   });
 
-  it('connects guest and registered racer sockets with per-socket user context', async () => {
-    const guest = signGuestToken('SpeedGuest');
-    const guestClient = createClient(url, {
-      auth: { token: guest.token },
-      transports: ['websocket'],
-      reconnection: false,
-    });
-    connectedSockets.push(guestClient);
+  it('accepts active racer JWT and rejects banned users', async () => {
+    const activeId = generateUuid();
+    const bannedId = generateUuid();
+    const supabase = getSupabase();
 
-    const guestCtx = await new Promise((resolve, reject) => {
-      guestClient.once('whoami', resolve);
-      guestClient.once('connect_error', reject);
-    });
-    expect(guestCtx).toMatchObject({
-      userId: guest.user.id,
-      name: 'SpeedGuest',
-      role: 'GUEST',
-      isGuest: true,
-    });
+    await supabase.from('users').insert([
+      { id: activeId, username: 'neha', email: 'neha@example.com', password_hash: 'x', role: 'RACER', is_banned: false },
+      { id: bannedId, username: 'bad', email: 'bad@example.com', password_hash: 'x', role: 'RACER', is_banned: true },
+    ]);
 
-    vi.spyOn(User, 'findById').mockReturnValue({
-      select: () => ({
-        lean: async () => ({
-          _id: { toString: () => 'u-neha' },
-          username: 'neha',
-          role: 'RACER',
-          isBanned: false,
-        }),
-      }),
-    });
+    const activeToken = signAccessToken({ _id: activeId, username: 'neha', role: 'RACER' });
+    const { client, whoamiPromise } = await connectSocket(url, { token: activeToken });
+    connectedSockets.push(client);
 
-    const racerToken = signAccessToken({
-      _id: { toString: () => 'u-neha' },
-      username: 'neha',
-      role: 'RACER',
-    });
-    const racerClient = createClient(url, {
-      auth: { token: racerToken },
-      transports: ['websocket'],
-      reconnection: false,
-    });
-    connectedSockets.push(racerClient);
+    const whoami = await whoamiPromise;
+    expect(whoami.userId).toBe(activeId);
+    expect(whoami.isGuest).toBe(false);
 
-    const racerCtx = await new Promise((resolve, reject) => {
-      racerClient.once('whoami', resolve);
-      racerClient.once('connect_error', reject);
-    });
-    expect(racerCtx).toEqual({
-      userId: 'u-neha',
-      name: 'neha',
-      role: 'RACER',
-      isGuest: false,
-    });
+    const bannedToken = signAccessToken({ _id: bannedId, username: 'bad', role: 'RACER' });
+    await expect(connectSocket(url, { token: bannedToken })).rejects.toThrow(/banned/i);
   });
 });

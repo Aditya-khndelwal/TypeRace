@@ -1,13 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { Text } from '../models/Text.model.js';
-import { User } from '../models/User.model.js';
-import { Race } from '../models/Race.model.js';
-import { Flag } from '../models/Flag.model.js';
+import { getSupabase, isValidUuid } from '../config/db.js';
 import { requireAuth, requireRole } from '../middlewares/auth.middleware.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { ApiError } from '../utils/ApiError.js';
 import { getRealtimeMetrics } from '../config/metrics.js';
+import { mapText, mapUser, parseSortParam } from '../utils/dbHelpers.js';
 import {
   buildPaginationQuery,
   TEXT_DIFFICULTIES,
@@ -34,31 +32,46 @@ router.get(
   '/texts',
   asyncHandler(async (req, res) => {
     const { page, limit, sort, search } = buildPaginationQuery(req.query);
-    const filter = {};
+    const { column, ascending } = parseSortParam(sort, { createdAt: 'created_at' }, 'created_at');
+
+    const supabase = getSupabase();
+    let query = supabase.from('texts').select('*', { count: 'exact' });
 
     if (req.query.status && TEXT_STATUSES.includes(req.query.status)) {
-      filter.status = req.query.status;
+      query = query.eq('status', req.query.status);
     }
     if (req.query.mode && TEXT_MODES.includes(req.query.mode)) {
-      filter.mode = req.query.mode;
+      query = query.eq('mode', req.query.mode);
     }
     if (search) {
-      filter.$or = [
-        { body: { $regex: search, $options: 'i' } },
-        { source: { $regex: search, $options: 'i' } },
-      ];
+      query = query.or(`body.ilike.%${search}%,source.ilike.%${search}%`);
     }
 
-    const [items, total] = await Promise.all([
-      Text.find(filter)
-        .populate('submittedBy', 'username email')
-        .sort(sort)
-        .skip((page - 1) * limit)
-        .limit(limit)
-        .lean(),
-      Text.countDocuments(filter),
-    ]);
+    const from = (page - 1) * limit;
+    const to = from + limit - 1;
+    const { data: rows, count } = await query.order(column, { ascending }).range(from, to);
 
+    const submitterIds = [...new Set((rows || []).map((r) => r.submitted_by).filter(Boolean))];
+    const userMap = new Map();
+    if (submitterIds.length > 0) {
+      const { data: users } = await supabase
+        .from('users')
+        .select('id, username, email')
+        .in('id', submitterIds);
+      for (const u of users || []) {
+        userMap.set(u.id, { _id: u.id, id: u.id, username: u.username, email: u.email });
+      }
+    }
+
+    const items = (rows || []).map((r) => {
+      const mapped = mapText(r);
+      if (r.submitted_by && userMap.has(r.submitted_by)) {
+        mapped.submittedBy = userMap.get(r.submitted_by);
+      }
+      return mapped;
+    });
+
+    const total = count ?? items.length;
     res.status(200).json({
       success: true,
       data: {
@@ -79,20 +92,25 @@ router.patch(
     if (Object.keys(updates).length === 0) {
       throw new ApiError(400, 'VALIDATION_ERROR', 'No valid update fields provided');
     }
+    if (!isValidUuid(req.params.id)) {
+      throw new ApiError(404, 'TEXT_NOT_FOUND', 'Text not found');
+    }
 
-    const updated = await Text.findByIdAndUpdate(
-      req.params.id,
-      { $set: updates },
-      { new: true, runValidators: true }
-    ).lean();
+    const supabase = getSupabase();
+    const { data: updated, error } = await supabase
+      .from('texts')
+      .update(updates)
+      .eq('id', req.params.id)
+      .select('*')
+      .maybeSingle();
 
-    if (!updated) {
+    if (error || !updated) {
       throw new ApiError(404, 'TEXT_NOT_FOUND', 'Text not found');
     }
 
     res.status(200).json({
       success: true,
-      data: updated,
+      data: mapText(updated),
     });
   })
 );
@@ -101,30 +119,35 @@ router.get(
   '/users',
   asyncHandler(async (req, res) => {
     const { page, limit, sort, search } = buildPaginationQuery(req.query);
-    const filter = {};
+    const { column, ascending } = parseSortParam(sort, { createdAt: 'created_at' }, 'created_at');
+
+    const supabase = getSupabase();
+    let query = supabase
+      .from('users')
+      .select('id, username, email, role, is_banned, settings, stats, created_at, updated_at', {
+        count: 'exact',
+      });
 
     if (req.query.role === 'RACER' || req.query.role === 'ADMIN') {
-      filter.role = req.query.role;
+      query = query.eq('role', req.query.role);
     }
     if (req.query.isBanned === 'true' || req.query.isBanned === 'false') {
-      filter.isBanned = req.query.isBanned === 'true';
+      query = query.eq('is_banned', req.query.isBanned === 'true');
     }
     if (search) {
-      filter.$or = [
-        { username: { $regex: search, $options: 'i' } },
-        { email: { $regex: search, $options: 'i' } },
-      ];
+      query = query.or(`username.ilike.%${search}%,email.ilike.%${search}%`);
     }
 
-    const [items, total] = await Promise.all([
-      User.find(filter)
-        .select('-passwordHash')
-        .sort(sort)
-        .skip((page - 1) * limit)
-        .limit(limit)
-        .lean(),
-      User.countDocuments(filter),
-    ]);
+    const from = (page - 1) * limit;
+    const to = from + limit - 1;
+    const { data: rows, count } = await query.order(column, { ascending }).range(from, to);
+
+    const items = (rows || []).map((r) => {
+      const m = mapUser(r);
+      delete m.passwordHash;
+      return m;
+    });
+    const total = count ?? items.length;
 
     res.status(200).json({
       success: true,
@@ -147,22 +170,28 @@ router.patch(
     if (req.params.id === req.user.userId && isBanned) {
       throw new ApiError(400, 'VALIDATION_ERROR', 'Admins cannot ban their own account');
     }
-
-    const updated = await User.findByIdAndUpdate(
-      req.params.id,
-      { $set: { isBanned } },
-      { new: true }
-    )
-      .select('-passwordHash')
-      .lean();
-
-    if (!updated) {
+    if (!isValidUuid(req.params.id)) {
       throw new ApiError(404, 'USER_NOT_FOUND', 'User not found');
     }
 
+    const supabase = getSupabase();
+    const { data: updated, error } = await supabase
+      .from('users')
+      .update({ is_banned: isBanned })
+      .eq('id', req.params.id)
+      .select('id, username, email, role, is_banned, settings, stats, created_at, updated_at')
+      .maybeSingle();
+
+    if (error || !updated) {
+      throw new ApiError(404, 'USER_NOT_FOUND', 'User not found');
+    }
+
+    const mapped = mapUser(updated);
+    delete mapped.passwordHash;
+
     res.status(200).json({
       success: true,
-      data: updated,
+      data: mapped,
     });
   })
 );
@@ -171,11 +200,12 @@ router.get(
   '/metrics',
   asyncHandler(async (_req, res) => {
     const realtime = getRealtimeMetrics();
-    const [users, texts, races, openFlags] = await Promise.all([
-      User.countDocuments().catch(() => 0),
-      Text.countDocuments({ status: 'ACTIVE' }).catch(() => 0),
-      Race.countDocuments().catch(() => 0),
-      Flag.countDocuments({ status: 'OPEN' }).catch(() => 0),
+    const supabase = getSupabase();
+    const [usersRes, textsRes, racesRes, flagsRes] = await Promise.all([
+      supabase.from('users').select('id', { head: true, count: 'exact' }),
+      supabase.from('texts').select('id', { head: true, count: 'exact' }).eq('status', 'ACTIVE'),
+      supabase.from('races').select('id', { head: true, count: 'exact' }),
+      supabase.from('flags').select('id', { head: true, count: 'exact' }).eq('status', 'OPEN'),
     ]);
 
     res.status(200).json({
@@ -183,10 +213,10 @@ router.get(
       data: {
         ...realtime,
         totals: {
-          users,
-          texts,
-          races,
-          openFlags,
+          users: usersRes.count ?? 0,
+          texts: textsRes.count ?? 0,
+          races: racesRes.count ?? 0,
+          openFlags: flagsRes.count ?? 0,
         },
       },
     });

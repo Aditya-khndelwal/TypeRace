@@ -2,15 +2,17 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
-import { User } from '../models/User.model.js';
+import { getSupabase } from '../config/db.js';
 import { ApiError } from '../utils/ApiError.js';
+import { mapUser } from '../utils/dbHelpers.js';
 
 const SALT_ROUNDS = 10;
 
 export function signAccessToken(user) {
+  const id = (user._id || user.id).toString();
   return jwt.sign(
     {
-      sub: user._id.toString(),
+      sub: id,
       name: user.username,
       role: user.role,
       isGuest: false,
@@ -64,69 +66,97 @@ export async function verifyToken(token) {
     };
   }
 
-  const user = await User.findById(decoded.sub).select('username role isBanned').lean();
-  if (!user) {
+  const supabase = getSupabase();
+  const { data: row, error } = await supabase
+    .from('users')
+    .select('id, username, role, is_banned')
+    .eq('id', decoded.sub)
+    .maybeSingle();
+
+  if (error || !row) {
     throw new ApiError(401, 'UNAUTHORIZED', 'User account not found');
   }
-  if (user.isBanned) {
+  if (row.is_banned) {
     throw new ApiError(403, 'ACCOUNT_BANNED', 'Your account has been banned');
   }
 
   return {
-    userId: user._id.toString(),
-    name: user.username,
-    role: user.role,
+    userId: row.id.toString(),
+    name: row.username,
+    role: row.role,
     isGuest: false,
   };
 }
 
 export function sanitizeUser(user) {
+  const id = (user._id || user.id).toString();
   return {
-    id: user._id.toString(),
+    id,
     username: user.username,
     email: user.email,
     role: user.role,
-    isBanned: Boolean(user.isBanned),
+    isBanned: Boolean(user.isBanned ?? user.is_banned),
     settings: user.settings || { theme: 'arcade-clean', sound: false },
     stats: user.stats || { races: 0, avgWpm: 0, bestWpm: 0, avgAcc: 0 },
   };
 }
 
 export async function registerUser({ username, email, password }) {
-  const existing = await User.findOne({
-    $or: [{ email: email.toLowerCase() }, { username }],
-  }).lean();
+  const supabase = getSupabase();
+  const normalizedEmail = email.toLowerCase();
+
+  const { data: existing } = await supabase
+    .from('users')
+    .select('id, username, email')
+    .or(`email.eq.${normalizedEmail},username.eq.${username}`)
+    .maybeSingle();
 
   if (existing) {
-    const field = existing.email === email.toLowerCase() ? 'Email' : 'Username';
+    const field = existing.email === normalizedEmail ? 'Email' : 'Username';
     throw new ApiError(409, 'CONFLICT', `${field} is already taken`);
   }
 
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
-  const user = await User.create({
-    username,
-    email: email.toLowerCase(),
-    passwordHash,
-    role: 'RACER',
-  });
+  const { data: created, error } = await supabase
+    .from('users')
+    .insert({
+      username,
+      email: normalizedEmail,
+      password_hash: passwordHash,
+      role: 'RACER',
+    })
+    .select('*')
+    .single();
 
+  if (error || !created) {
+    throw new ApiError(500, 'DB_ERROR', error?.message || 'Failed to create user');
+  }
+
+  const user = mapUser(created);
   const token = signAccessToken(user);
   return { token, user: sanitizeUser(user) };
 }
 
 export async function loginUser({ email, password }) {
-  const user = await User.findOne({ email: email.toLowerCase() });
-  if (!user) {
+  const supabase = getSupabase();
+  const { data: row } = await supabase
+    .from('users')
+    .select('*')
+    .eq('email', email.toLowerCase())
+    .maybeSingle();
+
+  if (!row) {
     throw new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
   }
 
-  const matches = await bcrypt.compare(password, user.passwordHash);
-  if (!matches) {
-    throw new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
-  }
-
+  const user = mapUser(row);
   if (user.isBanned) {
     throw new ApiError(403, 'ACCOUNT_BANNED', 'Your account has been banned');
+  }
+
+  const valid = await bcrypt.compare(password, user.passwordHash);
+  if (!valid) {
+    throw new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
   }
 
   const token = signAccessToken(user);

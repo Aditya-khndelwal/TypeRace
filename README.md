@@ -12,7 +12,7 @@ A real-time multiplayer typing arena where up to 8 racers compete on the same pa
 
 ## Tech Stack
 - **Frontend (`client/`):** React 18 (Vite), Tailwind CSS, Zustand, Framer Motion, Recharts, `socket.io-client`, React Router v7
-- **Backend (`server/`):** Node.js, Express, Socket.io, Mongoose (MongoDB), `zod`, `helmet`, `cors`, `express-mongo-sanitize`, `express-rate-limit`, `bcrypt`, `jsonwebtoken`, `node-cron`
+- **Backend (`server/`):** Node.js, Express, Socket.io, Supabase (`@supabase/supabase-js` + Postgres), `zod`, `helmet`, `cors`, `express-rate-limit`, `bcrypt`, `jsonwebtoken`, `node-cron`
 - **Load Testing (`loadtest/`):** Artillery (`socket.io` scenario for 50 racers / 7 rooms)
 
 ---
@@ -25,7 +25,7 @@ Copy `server/.env.example` to `server/.env` and `client/.env.example` to `client
 cp server/.env.example server/.env
 cp client/.env.example client/.env
 ```
-Configure `MONGO_URI` and `JWT_SECRET` in `server/.env`.
+Configure `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `JWT_SECRET` in `server/.env`, then run `server/supabase/schema.sql` in the Supabase SQL Editor.
 
 ### 2. Install & Seed
 ```bash

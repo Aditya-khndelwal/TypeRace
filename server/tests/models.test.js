@@ -1,46 +1,38 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { Race } from '../src/models/Race.model.js';
-import { PersonalBest } from '../src/models/PersonalBest.model.js';
-import { Keystroke } from '../src/models/Keystroke.model.js';
-import { KeyStat } from '../src/models/KeyStat.model.js';
-import { User } from '../src/models/User.model.js';
-import { Text } from '../src/models/Text.model.js';
-import { Room } from '../src/models/Room.model.js';
-import { Flag } from '../src/models/Flag.model.js';
 
-describe('Mongoose models and indexes (Stage 1.3)', () => {
-  it('has exactly 8 model files in server/src/models', () => {
-    const modelsDir = path.resolve(process.cwd(), 'src/models');
-    const files = fs.readdirSync(modelsDir);
-    expect(files.length).toBe(8);
+describe('Supabase SQL schema and tables (Stage 1.3)', () => {
+  const schemaPath = path.resolve(process.cwd(), 'supabase/schema.sql');
+  const sql = fs.readFileSync(schemaPath, 'utf8');
+
+  it('defines all 8 required tables in server/supabase/schema.sql', () => {
+    const tables = [
+      'public.users',
+      'public.texts',
+      'public.rooms',
+      'public.races',
+      'public.keystrokes',
+      'public.personalbests',
+      'public.keystats',
+      'public.flags',
+    ];
+    for (const table of tables) {
+      expect(sql).toContain(`create table if not exists ${table}`);
+    }
   });
 
-  it('defines all 8 Mongoose models', () => {
-    expect(User.modelName).toBe('User');
-    expect(Text.modelName).toBe('Text');
-    expect(Room.modelName).toBe('Room');
-    expect(Race.modelName).toBe('Race');
-    expect(Keystroke.modelName).toBe('Keystroke');
-    expect(PersonalBest.modelName).toBe('PersonalBest');
-    expect(KeyStat.modelName).toBe('KeyStat');
-    expect(Flag.modelName).toBe('Flag');
+  it('defines race history and GIN participants indexes on races', () => {
+    expect(sql).toContain('idx_races_start_at');
+    expect(sql).toContain('idx_races_participants_gin');
   });
 
-  it('defines participants.userId + startAt index on Race', () => {
-    const indexes = Race.schema.indexes();
-    const hasHistoryIdx = indexes.some(
-      ([fields]) => fields['participants.userId'] === 1 && fields.startAt === -1
-    );
-    expect(hasHistoryIdx).toBe(true);
+  it('defines unique (user_id, text_id) constraint on personalbests', () => {
+    expect(sql).toContain('unique (user_id, text_id)');
   });
 
-  it('defines unique { userId, textId } index on PersonalBest', () => {
-    const indexes = PersonalBest.schema.indexes();
-    const hasUniquePb = indexes.some(
-      ([fields, opts]) => fields.userId === 1 && fields.textId === 1 && opts?.unique === true
-    );
-    expect(hasUniquePb).toBe(true);
+  it('defines unique (race_id, user_id) and (user_id, key) constraints', () => {
+    expect(sql).toContain('unique (race_id, user_id)');
+    expect(sql).toContain('unique (user_id, key)');
   });
 });

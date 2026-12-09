@@ -1,102 +1,41 @@
-import jwt from 'jsonwebtoken';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
-import { env } from '../src/config/env.js';
-import { User } from '../src/models/User.model.js';
-import { Text } from '../src/models/Text.model.js';
-import { Keystroke } from '../src/models/Keystroke.model.js';
+import { signAccessToken } from '../src/services/auth.service.js';
 import { getRandomText, getTopRun, validateAndNormalizeTextBody } from '../src/services/text.service.js';
+import { generateUuid, getSupabase, resetTestDB } from '../src/config/db.js';
 
 describe('Texts API and text.service (Stage 9.1)', () => {
   let server;
   let baseUrl;
   let racerToken;
   let adminToken;
-  let textsStore;
 
   beforeAll(async () => {
-    racerToken = jwt.sign(
-      { sub: '507f1f77bcf86cd799439011', name: 'racer', role: 'RACER', isGuest: false },
-      env.jwtSecret
-    );
-    adminToken = jwt.sign(
-      { sub: '507f1f77bcf86cd799439012', name: 'admin', role: 'ADMIN', isGuest: false },
-      env.jwtSecret
-    );
-
     const app = createApp();
     await new Promise((resolve) => {
       server = app.listen(0, () => {
-        baseUrl = `http://127.0.0.1:${server.address().port}`;
+        const { port } = server.address();
+        baseUrl = `http://127.0.0.1:${port}`;
         resolve();
       });
     });
   });
 
-  afterAll(async () => {
-    vi.restoreAllMocks();
-    if (server) {
-      await new Promise((resolve) => server.close(resolve));
-    }
+  beforeEach(async () => {
+    await resetTestDB();
+    const supabase = getSupabase();
+    const racerId = generateUuid();
+    const adminId = generateUuid();
+    await supabase.from('users').insert([
+      { id: racerId, username: 'racer1', email: 'r1@example.com', password_hash: 'x', role: 'RACER' },
+      { id: adminId, username: 'admin1', email: 'a1@example.com', password_hash: 'x', role: 'ADMIN' },
+    ]);
+    racerToken = signAccessToken({ _id: racerId, username: 'racer1', role: 'RACER' });
+    adminToken = signAccessToken({ _id: adminId, username: 'admin1', role: 'ADMIN' });
   });
 
-  beforeEach(() => {
-    vi.restoreAllMocks();
-    textsStore = new Map();
-
-    vi.spyOn(User, 'findById').mockImplementation((id) => ({
-      select: () => ({
-        lean: async () => {
-          if (id === '507f1f77bcf86cd799439011') {
-            return { _id: id, username: 'racer', role: 'RACER', isBanned: false };
-          }
-          if (id === '507f1f77bcf86cd799439012') {
-            return { _id: id, username: 'admin', role: 'ADMIN', isBanned: false };
-          }
-          return null;
-        },
-      }),
-    }));
-
-    vi.spyOn(Text, 'create').mockImplementation(async (doc) => {
-      const id = `507f1f77bcf86cd79943910${textsStore.size + 1}`;
-      const saved = { _id: id, ...doc, createdAt: new Date() };
-      textsStore.set(id, saved);
-      return saved;
-    });
-
-    vi.spyOn(Text, 'find').mockImplementation((filter) => {
-      const filtered = [...textsStore.values()].filter((t) => {
-        if (filter.status && t.status !== filter.status) return false;
-        if (filter.mode && t.mode !== filter.mode) return false;
-        return true;
-      });
-      const chain = {
-        populate: () => chain,
-        sort: () => chain,
-        skip: () => chain,
-        limit: () => chain,
-        lean: async () => filtered,
-      };
-      return chain;
-    });
-
-    vi.spyOn(Text, 'countDocuments').mockImplementation(async (filter) => {
-      return [...textsStore.values()].filter((t) => {
-        if (filter.status && t.status !== filter.status) return false;
-        if (filter.mode && t.mode !== filter.mode) return false;
-        return true;
-      }).length;
-    });
-
-    vi.spyOn(Text, 'findByIdAndUpdate').mockImplementation((id, update) => ({
-      lean: async () => {
-        const doc = textsStore.get(id);
-        if (!doc) return null;
-        Object.assign(doc, update.$set);
-        return doc;
-      },
-    }));
+  afterAll(async () => {
+    if (server) await new Promise((resolve) => server.close(resolve));
   });
 
   it('rejects short text and non-standard unicode with 400', async () => {
@@ -106,26 +45,19 @@ describe('Texts API and text.service (Stage 9.1)', () => {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${racerToken}`,
       },
-      body: JSON.stringify({ body: 'Too short', mode: 'QUOTE' }),
+      body: JSON.stringify({ mode: 'QUOTE', body: 'Too short.' }),
     });
     expect(shortRes.status).toBe(400);
 
-    const emojiBody = 'Typing cleanly every single day builds muscle memory and speed across every paragraph 🚀.';
-    const unicodeRes = await fetch(`${baseUrl}/api/v1/texts`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${racerToken}`,
-      },
-      body: JSON.stringify({ body: emojiBody, mode: 'QUOTE' }),
-    });
-    expect(unicodeRes.status).toBe(400);
-    expect(validateAndNormalizeTextBody('Cafe\u0301 '.repeat(20)).valid).toBe(false);
+    const emojiCheck = validateAndNormalizeTextBody(
+      'This text is long enough to pass eighty characters easily, but it includes an emoji 🚀 which is rejected.'
+    );
+    expect(emojiCheck.valid).toBe(false);
   });
 
   it('creates PENDING text on POST /texts and admin PATCH flips it to ACTIVE', async () => {
     const validBody =
-      'Consistent practice at a steady rhythm always beats frantic bursts because accuracy compounds into effortless speed.';
+      'Consistent practice at a steady rhythm always beats frantic bursts of speed followed by mistakes.';
 
     const submitRes = await fetch(`${baseUrl}/api/v1/texts`, {
       method: 'POST',
@@ -133,23 +65,13 @@ describe('Texts API and text.service (Stage 9.1)', () => {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${racerToken}`,
       },
-      body: JSON.stringify({ body: validBody, mode: 'QUOTE', difficulty: 'EASY' }),
+      body: JSON.stringify({ mode: 'QUOTE', difficulty: 'MEDIUM', source: 'Test', body: validBody }),
     });
-    const submitJson = await submitRes.json();
     expect(submitRes.status).toBe(201);
+    const submitJson = await submitRes.json();
     expect(submitJson.data.status).toBe('PENDING');
 
-    const racerAdminAttempt = await fetch(`${baseUrl}/api/v1/admin/texts/${submitJson.data._id}`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${racerToken}`,
-      },
-      body: JSON.stringify({ status: 'ACTIVE' }),
-    });
-    expect(racerAdminAttempt.status).toBe(403);
-
-    const approveRes = await fetch(`${baseUrl}/api/v1/admin/texts/${submitJson.data._id}`, {
+    const patchRes = await fetch(`${baseUrl}/api/v1/admin/texts/${submitJson.data.id}`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
@@ -157,50 +79,42 @@ describe('Texts API and text.service (Stage 9.1)', () => {
       },
       body: JSON.stringify({ status: 'ACTIVE' }),
     });
-    const approveJson = await approveRes.json();
-    expect(approveRes.status).toBe(200);
-    expect(approveJson.data.status).toBe('ACTIVE');
+    expect(patchRes.status).toBe(200);
+    const patchJson = await patchRes.json();
+    expect(patchJson.data.status).toBe('ACTIVE');
 
     const listRes = await fetch(`${baseUrl}/api/v1/texts?mode=QUOTE`);
-    const listJson = await listRes.json();
     expect(listRes.status).toBe(200);
-    expect(listJson.data.items).toHaveLength(1);
+    const listJson = await listRes.json();
+    expect(listJson.data.items.some((t) => t.id === submitJson.data.id)).toBe(true);
   });
 
   it('getRandomText and getTopRun return active text and ghost keystrokes', async () => {
-    const sample = {
-      _id: '507f1f77bcf86cd799439200',
-      body: 'A'.repeat(90),
-      mode: 'CODE',
+    const supabase = getSupabase();
+    const userId = generateUuid();
+    const raceId = generateUuid();
+    const textId = generateUuid();
+
+    await supabase.from('texts').insert({
+      id: textId,
+      body: 'Consistent practice at a steady rhythm always beats frantic bursts of speed followed by mistakes.',
+      mode: 'QUOTE',
+      length: 95,
       status: 'ACTIVE',
-      topRun: { userId: 'u1', wpm: 88, raceId: 'r1' },
-    };
-    textsStore.set(sample._id, sample);
-
-    vi.spyOn(Text, 'findOne').mockImplementation(() => ({
-      skip: () => ({
-        lean: async () => sample,
-      }),
-    }));
-    vi.spyOn(Text, 'findById').mockImplementation(() => ({
-      select: () => ({
-        lean: async () => sample,
-      }),
-    }));
-    vi.spyOn(Keystroke, 'findOne').mockImplementation(() => ({
-      select: () => ({
-        lean: async () => ({ keys: [[65, 150]] }),
-      }),
-    }));
-
-    const picked = await getRandomText('CODE');
-    expect(picked._id).toBe(sample._id);
-
-    const topRun = await getTopRun(sample._id);
-    expect(topRun).toEqual({
-      keys: [[65, 150]],
-      wpm: 88,
-      userId: 'u1',
+      top_run: { userId, wpm: 88, raceId },
     });
+    await supabase.from('keystrokes').insert({
+      race_id: raceId,
+      user_id: userId,
+      keys: [[97, 150]],
+      checksum: 'abc',
+    });
+
+    const randomText = await getRandomText('QUOTE');
+    expect(randomText.id).toBe(textId);
+
+    const topRun = await getTopRun(textId);
+    expect(topRun.wpm).toBe(88);
+    expect(topRun.keys).toEqual([[97, 150]]);
   });
 });

@@ -1,7 +1,6 @@
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
-import mongoSanitize from 'express-mongo-sanitize';
 import { env } from './config/env.js';
 import { authRateLimiter } from './middlewares/rateLimit.middleware.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
@@ -27,7 +26,6 @@ export function createApp({ testRoutes } = {}) {
     })
   );
   app.use(express.json({ limit: '1mb' }));
-  app.use(mongoSanitize());
 
   app.get('/api/v1/health', (_req, res) => {
     res.status(200).json({
