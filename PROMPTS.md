@@ -9,17 +9,10 @@
 5. **Authentication (D, Stage 1.4):** Built `/auth/register`, `/auth/login`, `/auth/guest`, `/auth/me`, `requireAuth`/`requireRole`/`requireRacer`, banned-user rejection, and `verifyToken` for sockets.
 6. **Seed Skeleton (D, Stage 1.5):** Added idempotent `server/scripts/seed.js` creating `admin@demo.com`, `racer@demo.com`, and 10 starter texts across all 4 modes.
 7. **Client Scaffold (D, Stage 1.6):** Configured Tailwind with the 6 Section 5 color tokens, folder layout (`components/`, `hooks/`, `pages/`, `api/`, `store/`), and env-based API config.
-8. **Texts & Moderation API (D, Stage 9.1):** Implemented `text.service.js` (`getRandomText`, `getTopRun`, NFC/charset validation), `GET/POST /texts`, and `GET/PATCH /admin/texts`.
-8. **Scoring Engine (B, Stage 3.1-3.2):** Implemented pure `computeResult(text, keys)` in `scoring.service.js` with Backspace/NFC/modifier handling, per-second WPM series, keyStats, and 7 unit tests including the Neha reference case.
-9. **Batch Ingestion (B, Stage 3.3-3.4):** Built `createTracker(text)` (size/key validation, seq reordering, duplicate rejection, `seqGaps`, `flushPending`) and `createSocketRateLimiter` (10 batches/s) with 5 unit tests.
-10. **Practice Endpoint (B, Stage 3.5):** Added `POST /api/v1/practice/result` with zod validation, `requireAuth`/`requireRacer` guards, server-side `computeResult`, 3 route tests, and `REQUESTS.md` mount request for D.
-11. **TypingArea Component (C, Stage 4.1):** Built `TypingArea.jsx` with `React.memo` per-character spans, CSS `translate3d` caret, and 3-line auto-scroll viewport, verified with 2 unit tests.
-12. **useTyping Hook (C, Stage 4.2):** Implemented `useTyping.js` with error-stop mode, Backspace, IME composition safety, and `performance.now()` timestamps, verified with 2 unit tests.
-13. **Integrity Capture (C, Stage 4.3):** Added paste blocking and `paste`/`blur`/`focus` integrity event reporting to `useTyping.js` for `race:meta`, verified with unit tests.
-14. **Keystroke Batcher (C, Stage 4.4):** Built `createKeystrokeBatcher` and `useKeystrokeBatcher` emitting `{seq, keys[]}` every 200 ms (max 60 keys, flush on finish), verified with fake-timer unit tests.
-15. **Live Readout & TypingLab (C, Stage 4.5):** Added display-only `computeLocalReadout` and `RaceTypingLab.jsx` with `TypingLab` tests + `REQUESTS.md` route mount request for E.
-16. **Clock Sync Hook (C, Stage 7.1):** Implemented `useClockSync.js` (5 `time:ping` samples, median RTT/offset, `serverNow()`) verified with a 5-minute clock-skew fake-socket test.
-17. **Race Socket & Hook (C, Stage 7.2):** Built `socket.js` and `useRace.js` handling room events, delayed text reveal at `startAt`, `race:progress` merging, and `race:keys`/`race:meta` emitters.
-18. **Countdown Overlay (C, Stage 7.3):** Created `Countdown.jsx` full-screen `3-2-1-GO` overlay driven by `serverNow()` vs `startAt` with `onGo` auto-focus callback.
-19. **Race Track (C, Stage 7.4):** Built `Track.jsx` with up to 8 memoised racer lanes, highlighted own lane, translucent ghost car, and GPU-composited Framer Motion transform animation.
-20. **Results & WPM Chart (C, Stage 7.5):** Built `Results.jsx` with place medals, server-verified/flagged badges, Recharts WPM-per-second line chart, PB confetti, next-race timer, and guest sign-up prompt.
+8. **Room Manager & Socket Auth (A, Stage 2.1–2.3):** Implemented in-memory `room.manager.js` (6-char codes, `MAX_ROOM_SIZE`, longest-present host reassignment), `verifyToken` handshake auth, and `time:ping`/`time:pong` clock sync.
+9. **Matchmaking, Rooms API & Disconnects (A, Stage 2.4–2.6):** Added `room:quick`, `room:join`, `room:leave`, `disconnect` cleanup, and `POST /api/v1/rooms` + `GET /api/v1/rooms/:code`.
+10. **Scoring & Batch Ingestion (B, Stage 3.1–3.5):** Implemented pure `computeResult`, `createTracker`, `createSocketRateLimiter`, and `POST /api/v1/practice/result` with unit tests incl. Neha's reference case.
+11. **Typing Engine UI (C, Stage 4.1–4.5):** Built memoised `TypingArea.jsx`, `useTyping.js` (error-stop + IME), paste/blur integrity capture, 200 ms keystroke batcher, and `RaceTypingLab.jsx`.
+12. **Race UI (C, Stage 7.1–7.5):** Implemented `useClockSync.js`, `socket.js` + `useRace.js`, server-synced `Countdown.jsx`, Framer Motion `Track.jsx`, and `Results.jsx` with Recharts chart.
+13. **Anti-Cheat & Replay/Flags API (B, Stage 8.1–8.2, 8.4):** Implemented 6-signal `anticheat.service.js`, keystroke compression/checksum, and `/races/:id/replay/:userId` + `/admin/flags` endpoints.
+14. **Texts & Moderation API (D, Stage 9.1):** Implemented `text.service.js` (`getRandomText`, `getTopRun`, NFC/charset validation), `GET/POST /texts`, and `GET/PATCH /admin/texts`.
