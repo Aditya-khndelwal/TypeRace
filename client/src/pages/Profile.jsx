@@ -23,6 +23,7 @@ export default function Profile() {
 
   const [profile, setProfile] = useState(null);
   const [weakKeys, setWeakKeys] = useState([]);
+  const [weakError, setWeakError] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -36,10 +37,14 @@ export default function Profile() {
     let cancelled = false;
     setLoading(true);
     setError('');
+    setWeakError('');
 
     Promise.all([
       fetchUserStats(targetUsername),
-      isOwnProfile ? fetchWeakKeys().catch(() => ({ keys: [] })) : Promise.resolve({ keys: [] }),
+      isOwnProfile ? fetchWeakKeys().catch((err) => {
+        if (!cancelled) setWeakError(extractErrorMessage(err, 'Could not load key accuracy'));
+        return { keys: [] };
+      }) : Promise.resolve({ keys: [] }),
     ])
       .then(([statsData, weakData]) => {
         if (cancelled) return;
@@ -110,7 +115,7 @@ export default function Profile() {
       </section>
 
       <section className="rounded-xl bg-surface border border-pending/20 p-5 space-y-3">
-        <h2 className="text-base font-bold text-correct">WPM Trend</h2>
+        <h2 className="text-base font-bold text-correct">WPM and Accuracy Trends</h2>
         {trendSeries.length === 0 ? (
           <div className="text-sm text-pending">No verified races recorded yet.</div>
         ) : (
@@ -124,19 +129,22 @@ export default function Profile() {
                   stroke="#5B6170"
                   fontSize={11}
                 />
-                <YAxis stroke="#5B6170" fontSize={11} />
+                <YAxis yAxisId="speed" stroke="#FACC15" fontSize={11} />
+                <YAxis yAxisId="accuracy" orientation="right" domain={[0, 100]} unit="%" stroke="#E8EAF0" fontSize={11} />
                 <Tooltip
                   contentStyle={{ backgroundColor: '#1A1D24', borderColor: '#5B6170' }}
+                  formatter={(value, name) => [name === 'Accuracy' ? value + '%' : value, name]}
                   labelFormatter={(v) => new Date(v).toLocaleString()}
                 />
-                <Line type="monotone" dataKey="netWpm" stroke="#FACC15" strokeWidth={2} dot={{ r: 3 }} />
+                <Line yAxisId="speed" type="monotone" dataKey="netWpm" name="Net WPM" stroke="#FACC15" strokeWidth={2} dot={{ r: 3 }} />
+                <Line yAxisId="accuracy" type="monotone" dataKey="acc" name="Accuracy" stroke="#E8EAF0" strokeWidth={2} dot={{ r: 3 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
         )}
       </section>
 
-      {isOwnProfile && <KeyHeatmap weakKeys={weakKeys} />}
+      {isOwnProfile && (weakError ? <p role="alert" className="text-error">{weakError}</p> : <KeyHeatmap weakKeys={weakKeys} />)}
 
       <section className="rounded-xl bg-surface border border-pending/20 overflow-hidden">
         <div className="px-4 py-3 border-b border-pending/15">

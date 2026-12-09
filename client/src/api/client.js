@@ -36,8 +36,8 @@ export async function registerUser(payload) {
   return res.data.data;
 }
 
-export async function loginGuest(nickname) {
-  const res = await api.post('/auth/guest', nickname ? { nickname } : {});
+export async function loginGuest(nickname = 'Guest') {
+  const res = await api.post('/auth/guest', { nickname });
   return res.data.data;
 }
 
@@ -69,8 +69,8 @@ export async function submitPracticeResult(payload) {
   return res.data.data;
 }
 
-export async function fetchUserStats(username) {
-  const res = await api.get(`/users/${encodeURIComponent(username)}/stats`);
+export async function fetchUserStats(username, params) {
+  const res = await api.get(`/users/${encodeURIComponent(username)}/stats`, { params });
   return res.data.data;
 }
 
@@ -79,11 +79,16 @@ export async function fetchWeakKeys() {
   return res.data.data;
 }
 
-export async function fetchLeaderboard({ period = 'alltime', mode = '' } = {}) {
-  const params = { period };
+export async function fetchLeaderboard({ period = 'alltime', mode = '', page, limit } = {}) {
+  const params = { period, page, limit };
   if (mode) params.mode = mode;
   const res = await api.get('/leaderboard', { params });
   return res.data.data;
+}
+
+export async function fetchLiveRacers() {
+  const res = await api.get('/rooms/metrics');
+  return res.data.data.totalRacers;
 }
 
 export async function fetchReplay(raceId, userId) {

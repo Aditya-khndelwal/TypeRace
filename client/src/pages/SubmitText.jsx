@@ -13,19 +13,28 @@ export default function SubmitText() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  const charCount = body.trim().length;
+  const normalizedBody = body.normalize('NFC').replace(/\s+/g, ' ').trim();
+  const charCount = normalizedBody.length;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setSuccess('');
+    if (charCount < 80 || charCount > 400) {
+      setError('Text must be between 80 and 400 characters.');
+      return;
+    }
+    if (!/^[\x20-\x7E]+$/.test(normalizedBody)) {
+      setError('Use standard keyboard characters in the paragraph.');
+      return;
+    }
     setLoading(true);
     try {
       await submitText({
         mode,
         difficulty,
         source: source.trim() || 'Community',
-        body,
+        body: normalizedBody,
       });
       setSuccess('Text submitted! It is now PENDING admin approval.');
       setBody('');
@@ -102,6 +111,7 @@ export default function SubmitText() {
               </label>
               <input
                 id="sub-source"
+                maxLength={100}
                 type="text"
                 value={source}
                 onChange={(e) => setSource(e.target.value)}
@@ -123,13 +133,20 @@ export default function SubmitText() {
             <textarea
               id="sub-body"
               rows={5}
-              required
+              aria-invalid={Boolean(error)}
               value={body}
               onChange={(e) => setBody(e.target.value)}
               placeholder="Write 80 to 400 characters of clean typing practice text..."
               className="w-full rounded-lg bg-background border border-pending/30 px-3 py-2 text-sm font-mono text-correct focus:outline-none focus:border-accent"
             />
           </div>
+
+          {normalizedBody && (
+            <section aria-label="Text preview" className="rounded-lg bg-background p-3">
+              <h2 className="mb-2 text-sm font-semibold">Preview</h2>
+              <p className="break-words font-mono text-sm text-correct/75">{normalizedBody}</p>
+            </section>
+          )}
 
           <button
             type="submit"

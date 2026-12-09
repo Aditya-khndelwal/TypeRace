@@ -1,48 +1,20 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { createPrivateRoom, extractErrorMessage } from '../api/client.js';
-import { useAuthStore } from '../store/authStore.js';
+import RoomCodeForm from '../layout/RoomCodeForm.jsx';
+import { useToastStore } from '../store/toastStore.js';
 
 const MODES = ['QUOTE', 'CODE', 'HINGLISH', 'NUMBERS'];
 
 export default function CreateRoom() {
   const navigate = useNavigate();
-  const { token, user } = useAuthStore();
-  const isGuest = Boolean(user?.isGuest);
 
   const [mode, setMode] = useState('QUOTE');
   const [maxPlayers, setMaxPlayers] = useState(4);
   const [createdRoom, setCreatedRoom] = useState(null);
+  const [copyStatus, setCopyStatus] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
-  if (!token || !user || isGuest) {
-    return (
-      <div className="max-w-md mx-auto py-8">
-        <div className="rounded-xl bg-surface border border-pending/20 p-6 space-y-4">
-          <h1 className="text-xl font-bold text-accent">Racer Account Required</h1>
-          <p className="text-sm text-pending">
-            Guests can join private rooms with a code, but creating a private room requires a
-            registered racer account.
-          </p>
-          <div className="flex gap-2">
-            <Link
-              to="/login"
-              className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-background"
-            >
-              Sign In
-            </Link>
-            <Link
-              to="/register"
-              className="rounded-lg border border-pending/30 px-4 py-2 text-sm text-correct"
-            >
-              Register
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   const handleCreate = async (e) => {
     e.preventDefault();
@@ -55,6 +27,17 @@ export default function CreateRoom() {
       setError(extractErrorMessage(err, 'Failed to create room'));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const inviteUrl = createdRoom ? new URL('/race/' + createdRoom.code, window.location.origin).href : '';
+  const copyInvite = async (value, label) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopyStatus('');
+      useToastStore.getState().showToast(label + ' copied.');
+    } catch {
+      setCopyStatus('Select the invite field to copy it manually.');
     }
   };
 
@@ -125,6 +108,15 @@ export default function CreateRoom() {
                 {createdRoom.code}
               </div>
             </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => void copyInvite(createdRoom.code, 'Room code')}
+                className="rounded border border-accent/50 px-3 py-2 text-sm text-accent">Copy code</button>
+              <button type="button" onClick={() => void copyInvite(inviteUrl, 'Invite link')}
+                className="rounded border border-accent/50 px-3 py-2 text-sm text-accent">Copy invite link</button>
+            </div>
+            <input aria-label="Invite link" value={inviteUrl} readOnly onFocus={(event) => event.currentTarget.select()}
+              className="w-full rounded border border-pending/30 bg-background px-3 py-2 text-sm" />
+            {copyStatus && <p role="status" className="text-sm text-accent">{copyStatus}</p>}
             <button
               type="button"
               onClick={() => navigate(`/race/${createdRoom.code}`)}
@@ -134,6 +126,10 @@ export default function CreateRoom() {
             </button>
           </div>
         )}
+        <section className="space-y-2 border-t border-pending/20 pt-4">
+          <h2 className="text-sm font-bold">Join an existing room</h2>
+          <RoomCodeForm onJoin={(code) => navigate('/race/' + code)} />
+        </section>
       </div>
     </div>
   );

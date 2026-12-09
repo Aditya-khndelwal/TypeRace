@@ -1,7 +1,14 @@
 import React, { useState } from 'react';
+import { z } from 'zod';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { extractErrorMessage, loginGuest, loginUser } from '../api/client.js';
 import { useAuthStore } from '../store/authStore.js';
+
+const loginSchema = z.object({
+  email: z.string().trim().email('Enter a valid email address.'),
+  password: z.string().min(1, 'Enter your password.'),
+});
+const nicknameSchema = z.string().trim().min(2, 'Use at least 2 characters.').max(20, 'Use at most 20 characters.');
 
 export default function Login() {
   const navigate = useNavigate();
@@ -14,14 +21,18 @@ export default function Login() {
   const [guestName, setGuestName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [fields, setFields] = useState({});
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setError('');
+    const parsed = loginSchema.safeParse({ email, password });
+    setFields(parsed.success ? {} : parsed.error.flatten().fieldErrors);
+    if (!parsed.success) return;
     setLoading(true);
     try {
-      const data = await loginUser({ email, password });
-      setAuth({ token: data.accessToken, user: data.user });
+      const data = await loginUser(parsed.data);
+      setAuth({ token: data.token, user: data.user });
       navigate(redirectTo, { replace: true });
     } catch (err) {
       setError(extractErrorMessage(err, 'Invalid email or password'));
@@ -32,19 +43,13 @@ export default function Login() {
 
   const handleGuest = async () => {
     setError('');
+    const nickname = nicknameSchema.safeParse(guestName.trim() || 'Guest');
+    setFields(nickname.success ? {} : { nickname: [nickname.error.issues[0].message] });
+    if (!nickname.success) return;
     setLoading(true);
     try {
-      const data = await loginGuest(guestName.trim() || undefined);
-      setAuth({
-        token: data.accessToken,
-        user: {
-          id: data.guest.userId,
-          userId: data.guest.userId,
-          name: data.guest.name,
-          role: 'GUEST',
-          isGuest: true,
-        },
-      });
+      const data = await loginGuest(nickname.data);
+      setAuth({ token: data.token, user: data.user });
       navigate(redirectTo, { replace: true });
     } catch (err) {
       setError(extractErrorMessage(err, 'Could not start guest session'));
@@ -72,13 +77,15 @@ export default function Login() {
           </div>
         )}
 
-        <form onSubmit={handleLogin} className="space-y-4">
+        <form noValidate onSubmit={handleLogin} className="space-y-4">
           <div>
             <label htmlFor="login-email" className="block text-xs uppercase text-pending mb-1">
               Email
             </label>
             <input
               id="login-email"
+              aria-invalid={Boolean(fields.email)}
+              aria-describedby={fields.email ? "login-email-error" : undefined}
               type="email"
               required
               value={email}
@@ -86,6 +93,7 @@ export default function Login() {
               placeholder="racer@demo.com"
               className="w-full rounded-lg bg-background border border-pending/30 px-3 py-2 text-sm text-correct focus:outline-none focus:border-accent"
             />
+            {fields.email && <p id="login-email-error" role="alert" className="mt-1 text-xs text-error">{fields.email[0]}</p>}
           </div>
 
           <div>
@@ -94,6 +102,8 @@ export default function Login() {
             </label>
             <input
               id="login-password"
+              aria-invalid={Boolean(fields.password)}
+              aria-describedby={fields.password ? "login-password-error" : undefined}
               type="password"
               required
               value={password}
@@ -101,6 +111,7 @@ export default function Login() {
               placeholder="••••••••"
               className="w-full rounded-lg bg-background border border-pending/30 px-3 py-2 text-sm text-correct focus:outline-none focus:border-accent"
             />
+            {fields.password && <p id="login-password-error" role="alert" className="mt-1 text-xs text-error">{fields.password[0]}</p>}
           </div>
 
           <button
@@ -112,16 +123,18 @@ export default function Login() {
           </button>
         </form>
 
-        <div className="border-t border-pending/20 pt-4 space-y-3">
+        {!location.state?.racer && <div className="border-t border-pending/20 pt-4 space-y-3">
           <div className="text-xs uppercase text-pending">Or race immediately as a guest</div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <input
               type="text"
               value={guestName}
               onChange={(e) => setGuestName(e.target.value)}
               placeholder="Guest nickname (optional)"
               aria-label="Guest nickname"
-              className="flex-1 rounded-lg bg-background border border-pending/30 px-3 py-2 text-sm text-correct focus:outline-none focus:border-accent"
+              aria-invalid={Boolean(fields.nickname)}
+              aria-describedby={fields.nickname ? "login-nickname-error" : undefined}
+              className="min-w-0 flex-1 rounded-lg bg-background border border-pending/30 px-3 py-2 text-sm text-correct focus:outline-none focus:border-accent"
             />
             <button
               type="button"
@@ -132,11 +145,12 @@ export default function Login() {
               Play as Guest
             </button>
           </div>
-        </div>
+          {fields.nickname && <p id="login-nickname-error" role="alert" className="text-xs text-error">{fields.nickname[0]}</p>}
+        </div>}
 
         <p className="text-xs text-pending text-center">
           New to TypeRace?{' '}
-          <Link to="/register" className="text-accent hover:underline">
+          <Link to="/register" state={location.state} className="text-accent hover:underline">
             Create an account
           </Link>
         </p>

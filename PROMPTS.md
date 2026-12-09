@@ -20,3 +20,5 @@
 16. **Race Lifecycle & Finalization (A, Stage 6.1–6.6):** Implemented `race.lifecycle.js` (countdown, lone-racer ghost, 10 Hz `race:progress`, 120 s DNF cutoff, 15 s reconnect grace) and `race.finalize.js` calling `computeResult`, `analyse`, and `stats.service.applyRace`.
 17. **App Shell & Core Pages (E, Stage 5.1–5.5):** Built `App.jsx` router (incl. `/race/:roomId` and `/typing-lab`), `authStore.js`, `api/client.js`, `Layout.jsx`, `Login`/`Register`, `Home`, `CreateRoom`, and `Practice` (`Tab+Enter` restart).
 18. **Profile, Leaderboard, Admin, Ghost Practice & Ship (E, Stage 10.1–10.7):** Built `KeyHeatmap.jsx`, `Profile.jsx`, `Leaderboard.jsx`, `SubmitText.jsx`, `Admin.jsx`, ghost toggle on `Practice.jsx`, `README.md`, `postman/TypeRace.postman_collection.json`, and `docs/ARCHITECTURE.md`.
+19. **Person E review (Stages 5 and 10):** Compared the pages to both PDFs, tightened route and form behavior, wired playback to recorded keys and documented deployment, demo checks and API gaps.
+20. **Supabase rebase (E):** Updated local setup and deployment for the migrated backend and checked the Person E patch against the new baseline.

@@ -1,5 +1,5 @@
 # STATUS (AI refreshes this from a repo audit at every session start)
-Last audit: 2026-12-09 19:58 IST Overall: 59/59 tasks DONE
+Audit update: 2026-12-09 IST. Seven confirmed gaps remain. Earlier checks for other stages are retained below. The frontend checks passed on `a8ba898`. Live verification against a seeded Supabase project is pending.
 
 | Stage | Owner | Task | Status (TODO/PARTIAL/DONE/BLOCKED) | Evidence / branch / note |
 |-------|-------|------|-------------------------------------|--------------------------|
@@ -25,11 +25,11 @@ Last audit: 2026-12-09 19:58 IST Overall: 59/59 tasks DONE
 | 4 | C | 4.3 | DONE | stage-4/integrity-capture merged to main; paste block + blur/focus callbacks tested |
 | 4 | C | 4.4 | DONE | stage-4/keystroke-batcher merged to main; 200ms batcher + fake-timer tests (2/2) + lint pass |
 | 4 | C | 4.5 | DONE | stage-4/typing-lab merged to main; /typing-lab mounted in App.jsx |
-| 5 | E | 5.1 | DONE | stage-5/frontend-shell merged to main; App.jsx router, authStore, api/client, Layout |
-| 5 | E | 5.2 | DONE | stage-5/frontend-shell merged to main; Login, Register, Guest flow tested |
-| 5 | E | 5.3 | DONE | stage-5/frontend-shell merged to main; Home page (Quick Race, Join Code, Practice) |
-| 5 | E | 5.4 | DONE | stage-5/frontend-shell merged to main; CreateRoom page |
-| 5 | E | 5.5 | DONE | stage-5/frontend-shell merged to main; Practice page with Tab+Enter restart |
+| 5 | E | 5.1 | DONE | Auth-aware routing, guest/racer guards, bearer client, shared feedback and clipboard toast. Client tests passed. |
+| 5 | E | 5.2 | DONE | Forms validate with Zod, display inline errors and use the backend token/user envelope. Client tests passed. |
+| 5 | E | 5.3 | PARTIAL | Daily top five implemented. Public racer-count endpoint and selected-mode handoff to RaceRoom are open in REQUESTS.md. |
+| 5 | E | 5.4 | DONE | Canonical room route, join-by-code and copyable invite. Client tests passed. |
+| 5 | E | 5.5 | DONE | Mode/text selection, practice typing, restart and server score request. Client test checks raw keys and the verified badge. |
 | 6 | A | 6.1 | DONE | stage-6/race-lifecycle merged to main; countdown & state machine |
 | 6 | A | 6.2 | DONE | stage-6/race-lifecycle merged to main; lone-racer ghost opponent |
 | 6 | A | 6.3 | DONE | stage-6/race-lifecycle merged to main; race:keys, race:meta, 10 Hz race:progress |
@@ -48,17 +48,17 @@ Last audit: 2026-12-09 19:58 IST Overall: 59/59 tasks DONE
 | 8 | B | 8.3 | DONE | Wired into race.finalize.js (analyse + Keystroke + Flag persistence) |
 | 8 | B | 8.4 | DONE | stage-8/replay-admin-flags merged to main; mounted in app.js; replay + adminFlags tests pass |
 | 8 | B | 8.5 | DONE | server/scripts/cheatbot.js present |
-| 8 | B | 8.6 | DONE | loadtest/race.yml + loadtest/README.md present |
+| 8 | B | 8.6 | PARTIAL | Load script lacks socket auth and sends a fixed race ID. Real 50-racer run, measured p95 and screenshot remain. |
 | 9 | D | 9.1 | DONE | stage-9/texts merged to main; texts.test.js (3/3) + lint pass |
 | 9 | D | 9.2 | DONE | stats.service.applyRace implemented + stats.test.js (3/3) pass |
 | 9 | D | 9.3 | DONE | profileAndRaces.test.js (3/3) pass |
 | 9 | D | 9.4 | DONE | leaderboard.test.js (3/3) pass |
-| 9 | D | 9.5 | DONE | admin.test.js (2/2) pass |
+| 9 | D | 9.5 | PARTIAL | Admin endpoints exist. Realtime metrics provider is declared but never wired in production. |
 | 9 | D | 9.6 | DONE | seed.test.js (2/2) pass |
-| 10 | E | 10.1 | DONE | stage-10/pages-and-ship merged to main; Profile.jsx + KeyHeatmap.jsx |
-| 10 | E | 10.2 | DONE | stage-10/pages-and-ship merged to main; Leaderboard.jsx with myRank |
-| 10 | E | 10.3 | DONE | stage-10/pages-and-ship merged to main; SubmitText.jsx |
-| 10 | E | 10.4 | DONE | stage-10/pages-and-ship merged to main; Admin.jsx (Flags, Replay, Texts, Users, Metrics) |
-| 10 | E | 10.5 | DONE | stage-10/pages-and-ship merged to main; Ghost toggle + Track on Practice.jsx |
-| 10 | E | 10.6 | DONE | stage-10/pages-and-ship merged to main; README.md, Postman collection, docs/ARCHITECTURE.md, PROMPTS.md |
-| 10 | E | 10.7 | DONE | All server (22/22, 75 tests) and client (13/13, 26 tests) suites, lint, and Vite build pass |
+| 10 | E | 10.1 | DONE | Canonical profile route, WPM/accuracy trends, history and keyboard heatmap. Client tests passed. |
+| 10 | E | 10.2 | DONE | Daily/weekly/all-time periods, mode, pinned rank, and pagination. Client tests passed. |
+| 10 | E | 10.3 | DONE | Normalized preview and client keyboard/length checks. Server already validates. Client tests passed. |
+| 10 | E | 10.4 | PARTIAL | Role guard, moderation, user actions and timed replay. Room metrics depend on A/D wiring. |
+| 10 | E | 10.5 | PARTIAL | Top-run and best-recent-run playback use stored offsets. Exact all-time per-text personal best requires D’s API. |
+| 10 | E | 10.6 | PARTIAL | README, setup, REST collection, socket docs and deployment configuration ready. Hosted URLs and 360 px browser audit remain. |
+| 10 | E | 10.7 | PARTIAL | Demo script and submission checklist ready. Video, measured load test and live walkthrough remain. |
