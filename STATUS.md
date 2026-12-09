@@ -1,5 +1,5 @@
 # STATUS (AI refreshes this from a repo audit at every session start)
-Last audit: 2026-12-09 15:19 IST by A Overall: 10/59 tasks (1 partial)
+Last audit: 2026-12-09 15:21 IST by A Overall: 15/59 tasks (2 partial)
 
 | Stage | Owner | Task | Status (TODO/PARTIAL/DONE/BLOCKED) | Evidence / branch / note |
 |-------|-------|------|-------------------------------------|--------------------------|
@@ -8,18 +8,18 @@ Last audit: 2026-12-09 15:19 IST by A Overall: 10/59 tasks (1 partial)
 | 1 | D | 1.3 | DONE | stage-1/models merged to main; 8 models + required indexes verified |
 | 1 | D | 1.4 | DONE | stage-1/auth merged to main; auth.test.js (3/3) + lint pass |
 | 1 | D | 1.5 | PARTIAL | seed.js + seed.test.js (2/2) merged to main; needs MONGO_URI in .env to run npm run seed twice against live DB |
-| 1 | D | 1.6 | TODO | Not started (depends on 1.1) |
+| 1 | D | 1.6 | DONE | stage-1/client-scaffold merged to main; 6 Tailwind tokens + Vite build pass |
 | 2 | A | 2.1 | DONE | stage-2/socket-auth merged to main; socket.auth.test.js (3/3) + lint pass |
 | 2 | A | 2.2 | DONE | stage-2/clock-sync merged to main; time.sync.test.js (1/1) + lint pass |
 | 2 | A | 2.3 | DONE | stage-2/room-manager merged to main; npm test -- room (6/6) + lint pass |
 | 2 | A | 2.4 | DONE | stage-2/matchmaking merged to main; rooms.matchmaking.test.js (3/3) + lint pass |
 | 2 | A | 2.5 | DONE | stage-2/rooms-routes merged to main; rooms.routes.test.js (3/3) + lint pass |
 | 2 | A | 2.6 | DONE | stage-2/leave-disconnect merged to main; rooms.leave.test.js (2/2) + lint pass |
-| 3 | B | 3.1 | TODO | Depends on 1.1 (pure function) |
-| 3 | B | 3.2 | TODO | Depends on 3.1 |
-| 3 | B | 3.3 | TODO | Depends on 1.1 |
-| 3 | B | 3.4 | TODO | Depends on 3.1, 3.3 |
-| 3 | B | 3.5 | TODO | Depends on 1.2, 1.4, 3.1 |
+| 3 | B | 3.1 | DONE | stage-3/scoring-engine merged to main; pure computeResult + lint pass |
+| 3 | B | 3.2 | DONE | stage-3/scoring-engine merged to main; scoring.test.js (7/7) incl. Neha case pass |
+| 3 | B | 3.3 | DONE | stage-3/batch-ingestion merged to main; createTracker + batch.test.js (5/5) pass |
+| 3 | B | 3.4 | DONE | stage-3/batch-ingestion merged to main; createSocketRateLimiter + series/keyStats verified |
+| 3 | B | 3.5 | PARTIAL | stage-3/practice-route merged to main; practice.test.js (3/3) passes; waiting on D to mount in app.js (REQUESTS.md) |
 | 4 | C | 4.1 | TODO | Depends on 1.6 |
 | 4 | C | 4.2 | TODO | Depends on 1.6 |
 | 4 | C | 4.3 | TODO | Depends on 4.2 |
