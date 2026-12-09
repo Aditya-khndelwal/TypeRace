@@ -14,3 +14,4 @@
 10. **Practice Endpoint (B, Stage 3.5):** Added `POST /api/v1/practice/result` with zod validation, `requireAuth`/`requireRacer` guards, server-side `computeResult`, 3 route tests, and `REQUESTS.md` mount request for D.
 11. **TypingArea Component (C, Stage 4.1):** Built `TypingArea.jsx` with `React.memo` per-character spans, CSS `translate3d` caret, and 3-line auto-scroll viewport, verified with 2 unit tests.
 12. **useTyping Hook (C, Stage 4.2):** Implemented `useTyping.js` with error-stop mode, Backspace, IME composition safety, and `performance.now()` timestamps, verified with 2 unit tests.
+13. **Integrity Capture (C, Stage 4.3):** Added paste blocking and `paste`/`blur`/`focus` integrity event reporting to `useTyping.js` for `race:meta`, verified with unit tests.

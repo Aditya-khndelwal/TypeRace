@@ -38,7 +38,7 @@ const IGNORED_KEYS = new Set([
  * @param {(keys: Array<{k: string, t: number}>) => void} [options.onFinish] - Optional callback when text is completed
  */
 export function useTyping(text = '', options = {}) {
-  const { disabled = false, startTimestamp = null, onKeyEvent, onFinish } = options;
+  const { disabled = false, startTimestamp = null, onKeyEvent, onFinish, onIntegrityEvent } = options;
 
   const targetChars = useMemo(() => Array.from((text || '').normalize('NFC')), [text]);
 
@@ -51,6 +51,7 @@ export function useTyping(text = '', options = {}) {
   const [startedAt, setStartedAt] = useState(null);
   const [finishedAt, setFinishedAt] = useState(null);
   const [done, setDone] = useState(false);
+  const [integrityEvents, setIntegrityEvents] = useState([]);
 
   const isComposingRef = useRef(false);
   const startPerfRef = useRef(startTimestamp);
@@ -81,6 +82,7 @@ export function useTyping(text = '', options = {}) {
       setStartedAt(null);
       setFinishedAt(null);
       setDone(false);
+      setIntegrityEvents([]);
     },
     [startTimestamp, targetChars]
   );
@@ -236,6 +238,46 @@ export function useTyping(text = '', options = {}) {
     [disabled, handleBackspace, processCharacter]
   );
 
+  const recordIntegrity = useCallback(
+    (type) => {
+      if (disabled || doneRef.current) {
+        return;
+      }
+      const t =
+        startPerfRef.current !== null && startPerfRef.current !== undefined
+          ? Math.max(0, Math.round(performance.now() - startPerfRef.current))
+          : 0;
+      const ev = { type, t };
+      setIntegrityEvents((prev) => [...prev, ev]);
+      onIntegrityEvent?.(ev);
+    },
+    [disabled, onIntegrityEvent]
+  );
+
+  const handlePaste = useCallback(
+    (e) => {
+      e?.preventDefault?.();
+      recordIntegrity('paste');
+    },
+    [recordIntegrity]
+  );
+
+  useEffect(() => {
+    if (disabled || done) {
+      return undefined;
+    }
+
+    const onWindowBlur = () => recordIntegrity('blur');
+    const onWindowFocus = () => recordIntegrity('focus');
+
+    window.addEventListener('blur', onWindowBlur);
+    window.addEventListener('focus', onWindowFocus);
+    return () => {
+      window.removeEventListener('blur', onWindowBlur);
+      window.removeEventListener('focus', onWindowFocus);
+    };
+  }, [disabled, done, recordIntegrity]);
+
   const handleCompositionStart = useCallback(() => {
     isComposingRef.current = true;
   }, []);
@@ -270,7 +312,9 @@ export function useTyping(text = '', options = {}) {
     state,
     keys,
     done,
+    integrityEvents,
     handleKeyDown,
+    handlePaste,
     handleCompositionStart,
     handleCompositionEnd,
     reset,

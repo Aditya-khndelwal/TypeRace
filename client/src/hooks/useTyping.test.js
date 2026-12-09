@@ -84,4 +84,33 @@ describe('useTyping (Stage 4.2)', () => {
     expect(result.current.done).toBe(true);
     expect(result.current.keys.map((ev) => ev.k)).toEqual(['h', 'i']);
   });
+
+  it('blocks paste and reports paste, blur, and focus integrity events (Stage 4.3)', () => {
+    const onIntegrityEvent = vi.fn();
+    const { result } = renderHook(() =>
+      useTyping('hello', { startTimestamp: 100, onIntegrityEvent })
+    );
+
+    const pasteEv = { preventDefault: vi.fn() };
+    act(() => {
+      result.current.handlePaste(pasteEv);
+    });
+    expect(pasteEv.preventDefault).toHaveBeenCalledTimes(1);
+    expect(onIntegrityEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'paste', t: expect.any(Number) })
+    );
+
+    act(() => {
+      window.dispatchEvent(new Event('blur'));
+      window.dispatchEvent(new Event('focus'));
+    });
+
+    expect(onIntegrityEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'blur', t: expect.any(Number) })
+    );
+    expect(onIntegrityEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'focus', t: expect.any(Number) })
+    );
+    expect(result.current.integrityEvents.map((e) => e.type)).toEqual(['paste', 'blur', 'focus']);
+  });
 });
