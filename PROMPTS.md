@@ -3,3 +3,4 @@
 > Keep the 10–20 most important prompts/decisions in order, with a one-line note on what each produced.
 
 1. **Bootstrap (D):** Initialized `SPEC.md`, `AGENTS.md`, `STATUS.md`, `TEAM.md`, `PROMPTS.md`, and `handoffs/` from the Master Build Prompt and PS 03 specification.
+2. **Monorepo Scaffold (D, Stage 1.1):** Created root, `client/` (Vite React, Tailwind, Zustand, Recharts, Framer Motion, socket.io-client), and `server/` (Express, Socket.io, Mongoose, zod) with ESLint + Prettier, `.gitignore`, and commented `server/.env.example`.

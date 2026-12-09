@@ -1,9 +1,9 @@
 # STATUS (AI refreshes this from a repo audit at every session start)
-Last audit: 2026-12-09 14:50 IST by D Overall: 0/59 tasks
+Last audit: 2026-12-09 14:56 IST by D Overall: 1/59 tasks
 
 | Stage | Owner | Task | Status (TODO/PARTIAL/DONE/BLOCKED) | Evidence / branch / note |
 |-------|-------|------|-------------------------------------|--------------------------|
-| 1 | D | 1.1 | TODO | Not started (monorepo scaffold) |
+| 1 | D | 1.1 | DONE | stage-1/monorepo-scaffold merged to main; lint/test/build pass |
 | 1 | D | 1.2 | TODO | Not started (depends on 1.1) |
 | 1 | D | 1.3 | TODO | Not started (depends on 1.1) |
 | 1 | D | 1.4 | TODO | Not started (depends on 1.2, 1.3) |
