@@ -1,5 +1,5 @@
 # STATUS (AI refreshes this from a repo audit at every session start)
-Last audit: 2026-12-09 16:04 IST by C Overall: 20/59 tasks (3 partial)
+Last audit: 2026-12-09 16:06 IST by B Overall: 22/59 tasks (7 partial)
 
 | Stage | Owner | Task | Status (TODO/PARTIAL/DONE/BLOCKED) | Evidence / branch / note |
 |-------|-------|------|-------------------------------------|--------------------------|
@@ -43,12 +43,12 @@ Last audit: 2026-12-09 16:04 IST by C Overall: 20/59 tasks (3 partial)
 | 7 | C | 7.5 | DONE | stage-7/results merged to main; Results.jsx + Recharts chart + Results.test.jsx pass |
 | 7 | C | 7.6 | PARTIAL | stage-7/race-room merged to main; WaitingRoom + RaceRoom.jsx + test pass; awaiting E route mount & A live server |
 | 7 | C | 7.7 | TODO | P2 bonus; depends on 7.6 |
-| 8 | B | 8.1 | TODO | Depends on Stage 3 |
-| 8 | B | 8.2 | TODO | Depends on 8.1 |
-| 8 | B | 8.3 | TODO | Depends on 6.6 (REQUESTS.md with A), 8.1 |
-| 8 | B | 8.4 | TODO | Depends on 1.4, 8.3 |
-| 8 | B | 8.5 | TODO | Depends on Stage 2, 6, 8.1 |
-| 8 | B | 8.6 | TODO | Depends on Stage 2, 6 |
+| 8 | B | 8.1 | DONE | stage-8/anticheat-engine merged to main; pure 6-signal analyse + compression helpers |
+| 8 | B | 8.2 | DONE | stage-8/anticheat-engine merged to main; anticheat.test.js (6/6) + lint pass |
+| 8 | B | 8.3 | BLOCKED | Blocked on A Stage 6.6 (race.finalize.js); integration contract logged in REQUESTS.md; compression/checksum helpers ready |
+| 8 | B | 8.4 | PARTIAL | stage-8/replay-admin-flags merged to main; replay.test.js (2/2) & adminFlags.test.js (4/4) pass; waiting on D to mount in app.js (REQUESTS.md) |
+| 8 | B | 8.5 | PARTIAL | stage-8/cheatbot-loadtest merged to main; server/scripts/cheatbot.js ready; awaiting A Stage 2/6 live server |
+| 8 | B | 8.6 | PARTIAL | stage-8/cheatbot-loadtest merged to main; loadtest/race.yml (50 racers, p95 < 150ms) ready; awaiting A Stage 2/6 live server |
 | 9 | D | 9.1 | DONE | stage-9/texts merged to main; texts.test.js (3/3) + lint pass |
 | 9 | D | 9.2 | TODO | Depends on Stage 1, 6.6 hook |
 | 9 | D | 9.3 | TODO | Depends on 9.1, 9.2 |

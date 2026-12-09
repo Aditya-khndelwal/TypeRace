@@ -24,3 +24,6 @@
 19. **Race Track (C, Stage 7.4):** Built `Track.jsx` with up to 8 memoised racer lanes, highlighted own lane, translucent ghost car, and GPU-composited Framer Motion transform animation.
 20. **Results & WPM Chart (C, Stage 7.5):** Built `Results.jsx` with place medals, server-verified/flagged badges, Recharts WPM-per-second line chart, PB confetti, next-race timer, and guest sign-up prompt.
 21. **RaceRoom & WaitingRoom (C, Stage 7.6):** Implemented `WaitingRoom.jsx` and `RaceRoom.jsx` wiring full `WAITING -> COUNTDOWN -> RUNNING -> FINISHED` flow with `REQUESTS.md` route mount for E.
+22. **Anti-Cheat Engine (B, Stage 8.1-8.2):** Implemented pure 6-signal `analyse(keys, result, meta)` + keystroke compression/checksum in `anticheat.service.js` with 6 unit tests.
+23. **Replay & Admin Flags API (B, Stage 8.4):** Added `GET /races/:id/replay/:userId` and `GET/PATCH /admin/flags` (confirm/ban/dismiss) with 6 route tests and `REQUESTS.md` mount request for D.
+24. **Cheat-Bot & Load Test (B, Stage 8.5-8.6):** Added `server/scripts/cheatbot.js` (400 WPM, 30 ms intervals) and `loadtest/race.yml` (Artillery 50-racer scenario, p95 < 150 ms).
