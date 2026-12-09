@@ -42,23 +42,13 @@ Last audit: 2026-12-09 16:08 IST by C Overall: 28/59 tasks (7 partial, 1 blocked
 | 7 | C | 7.4 | DONE | stage-7/track merged to main; Track.jsx (Framer Motion CSS transform) + Track.test.jsx pass |
 | 7 | C | 7.5 | DONE | stage-7/results merged to main; Results.jsx + Recharts chart + Results.test.jsx pass |
 | 7 | C | 7.6 | PARTIAL | stage-7/race-room merged to main; WaitingRoom + RaceRoom.jsx + test pass; awaiting E route mount & A live server |
-<<<<<<< HEAD
-| 7 | C | 7.7 | TODO | P2 bonus; depends on 7.6 |
+| 7 | C | 7.7 | DONE | stage-7/themes-and-sound merged to main; 4 themes, fontSize, Web Audio click + persistence test pass |
 | 8 | B | 8.1 | DONE | stage-8/anticheat-engine merged to main; pure 6-signal analyse + compression helpers |
 | 8 | B | 8.2 | DONE | stage-8/anticheat-engine merged to main; anticheat.test.js (6/6) + lint pass |
 | 8 | B | 8.3 | BLOCKED | Blocked on A Stage 6.6 (race.finalize.js); integration contract logged in REQUESTS.md; compression/checksum helpers ready |
 | 8 | B | 8.4 | DONE | stage-8/replay-admin-flags merged; mounted in app.js per REQUESTS.md; replay & adminFlags tests (6/6) pass |
 | 8 | B | 8.5 | PARTIAL | stage-8/cheatbot-loadtest merged to main; server/scripts/cheatbot.js ready; awaiting A Stage 2/6 live server |
 | 8 | B | 8.6 | PARTIAL | stage-8/cheatbot-loadtest merged to main; loadtest/race.yml (50 racers, p95 < 150ms) ready; awaiting A Stage 2/6 live server |
-=======
-| 7 | C | 7.7 | DONE | stage-7/themes-and-sound merged to main; 4 themes, fontSize, Web Audio click + persistence test pass |
-| 8 | B | 8.1 | TODO | Depends on Stage 3 |
-| 8 | B | 8.2 | TODO | Depends on 8.1 |
-| 8 | B | 8.3 | TODO | Depends on 6.6 (REQUESTS.md with A), 8.1 |
-| 8 | B | 8.4 | TODO | Depends on 1.4, 8.3 |
-| 8 | B | 8.5 | TODO | Depends on Stage 2, 6, 8.1 |
-| 8 | B | 8.6 | TODO | Depends on Stage 2, 6 |
->>>>>>> stage-7/themes-and-sound
 | 9 | D | 9.1 | DONE | stage-9/texts merged to main; texts.test.js (3/3) + lint pass |
 | 9 | D | 9.2 | DONE | stage-9/stats-hook merged to main; stats.test.js (3/3) + lint pass |
 | 9 | D | 9.3 | DONE | stage-9/profile-races merged to main; profileAndRaces.test.js (3/3) + lint pass |
