@@ -1,5 +1,5 @@
 # STATUS (AI refreshes this from a repo audit at every session start)
-Last audit: 2026-12-09 15:38 IST by C Overall: 13/59 tasks (3 partial)
+Last audit: 2026-12-09 15:47 IST by C Overall: 14/59 tasks (3 partial)
 
 | Stage | Owner | Task | Status (TODO/PARTIAL/DONE/BLOCKED) | Evidence / branch / note |
 |-------|-------|------|-------------------------------------|--------------------------|
@@ -36,7 +36,7 @@ Last audit: 2026-12-09 15:38 IST by C Overall: 13/59 tasks (3 partial)
 | 6 | A | 6.4 | TODO | Depends on 3.1, 6.3 |
 | 6 | A | 6.5 | TODO | Depends on 6.1-6.4 |
 | 6 | A | 6.6 | TODO | Depends on 3.1, 8.1, 9.2 (hook) |
-| 7 | C | 7.1 | TODO | Depends on Stage 4, 2.2 (mock socket until ready) |
+| 7 | C | 7.1 | DONE | stage-7/clock-sync merged to main; useClockSync.js + 5-min offset test pass |
 | 7 | C | 7.2 | TODO | Depends on Stage 4, 6 (mock server until ready) |
 | 7 | C | 7.3 | TODO | Depends on 7.1, 7.2 |
 | 7 | C | 7.4 | TODO | Depends on 7.2 |
