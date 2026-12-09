@@ -1,5 +1,5 @@
 # STATUS (AI refreshes this from a repo audit at every session start)
-Last audit: 2026-12-09 15:04 IST by D Overall: 4/59 tasks (1 partial)
+Last audit: 2026-12-09 15:06 IST by D Overall: 5/59 tasks (1 partial)
 
 | Stage | Owner | Task | Status (TODO/PARTIAL/DONE/BLOCKED) | Evidence / branch / note |
 |-------|-------|------|-------------------------------------|--------------------------|
@@ -8,7 +8,7 @@ Last audit: 2026-12-09 15:04 IST by D Overall: 4/59 tasks (1 partial)
 | 1 | D | 1.3 | DONE | stage-1/models merged to main; 8 models + required indexes verified |
 | 1 | D | 1.4 | DONE | stage-1/auth merged to main; auth.test.js (3/3) + lint pass |
 | 1 | D | 1.5 | PARTIAL | seed.js + seed.test.js (2/2) merged to main; needs MONGO_URI in .env to run npm run seed twice against live DB |
-| 1 | D | 1.6 | TODO | Not started (depends on 1.1) |
+| 1 | D | 1.6 | DONE | stage-1/client-scaffold merged to main; 6 Tailwind tokens + Vite build pass |
 | 2 | A | 2.1 | TODO | Depends on 1.4 verifyToken |
 | 2 | A | 2.2 | TODO | Depends on 1.4 / 2.1 |
 | 2 | A | 2.3 | TODO | Depends on 1.1 |
