@@ -96,7 +96,7 @@ describe('anticheat.service analyse (Stage 8.1 & 8.2)', () => {
     expect(compressed).toEqual([
       [104, 210],
       [120, 350],
-      ['Backspace', 480],
+      [8, 480],
       [105, 620],
     ]);
     expect(decompressKeystrokes(compressed)).toEqual(keys);
