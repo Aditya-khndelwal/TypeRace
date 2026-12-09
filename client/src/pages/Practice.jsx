@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Results from '../components/Results.jsx';
+import Track from '../components/Track.jsx';
 import TypingArea from '../components/TypingArea.jsx';
 import { extractErrorMessage, fetchTexts, submitPracticeResult } from '../api/client.js';
 import { useRaceSettings } from '../hooks/useRaceSettings.js';
@@ -25,6 +26,8 @@ export default function Practice() {
   const [loadingText, setLoadingText] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [serverResult, setServerResult] = useState(null);
+  const [useGhost, setUseGhost] = useState(false);
+  const [ghostPos, setGhostPos] = useState(0);
   const [error, setError] = useState('');
 
   const typingRef = useRef(null);
@@ -80,6 +83,7 @@ export default function Practice() {
     (advance = false) => {
       startTimeRef.current = null;
       keyLogRef.current = [];
+      setGhostPos(0);
       setServerResult(null);
       setError('');
       typing.reset();
@@ -90,6 +94,22 @@ export default function Practice() {
     },
     [texts.length, typing]
   );
+
+  const ghostWpm = Number(currentTextDoc?.topRun?.wpm) || 65;
+
+  // Advance ghost car while typing in Ghost Practice mode
+  useEffect(() => {
+    if (!useGhost || typing.state.startedAt === null || typing.done) {
+      return undefined;
+    }
+    const charsPerMs = (ghostWpm * 5) / 60000;
+    const targetLen = Math.max(1, currentTextDoc.body.length);
+    const interval = setInterval(() => {
+      const elapsed = Math.max(0, performance.now() - (startTimeRef.current || performance.now()));
+      setGhostPos(Math.min(1, (elapsed * charsPerMs) / targetLen));
+    }, 100);
+    return () => clearInterval(interval);
+  }, [useGhost, typing.state.startedAt, typing.done, ghostWpm, currentTextDoc.body.length]);
 
   // Tab+Enter instant restart
   useEffect(() => {
@@ -225,6 +245,17 @@ export default function Practice() {
           </label>
           <button
             type="button"
+            onClick={() => setUseGhost((g) => !g)}
+            className={`rounded border px-2 py-1 transition ${
+              useGhost
+                ? 'border-accent bg-accent/15 text-accent'
+                : 'border-pending/30 text-pending hover:text-correct'
+            }`}
+          >
+            Ghost: {useGhost ? `${ghostWpm} WPM` : 'Off'}
+          </button>
+          <button
+            type="button"
             onClick={toggleSound}
             className="rounded border border-pending/30 px-2 py-1 text-pending hover:text-correct"
           >
@@ -246,6 +277,29 @@ export default function Practice() {
           </button>
         </div>
       </div>
+
+      {useGhost && !loadingText && (
+        <Track
+          currentUserId={user?.id || 'local'}
+          racers={[
+            {
+              userId: user?.id || 'local',
+              name: user?.username || user?.name || 'You',
+              pos: Math.min(1, typing.state.cursorIndex / Math.max(1, currentTextDoc.body.length)),
+              wpm: readout.wpm,
+              done: typing.done,
+            },
+            {
+              userId: 'ghost',
+              name: 'Top Run',
+              isGhost: true,
+              pos: ghostPos,
+              wpm: ghostWpm,
+              done: ghostPos >= 1,
+            },
+          ]}
+        />
+      )}
 
       {loadingText ? (
         <div className="rounded-xl bg-surface border border-pending/20 p-6 text-sm text-pending">

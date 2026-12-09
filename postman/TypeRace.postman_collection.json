@@ -1,0 +1,140 @@
+{
+  "info": {
+    "name": "TypeRace API (PS 03)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "REST API collection for TypeRace Multiplayer Typing Arena (/api/v1)."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "Auth - Login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"racer@demo.com\",\n  \"password\": \"Racer@123\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "Auth - Register",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"neha_dev\",\n  \"email\": \"neha@example.com\",\n  \"password\": \"Pass@1234\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/register"
+      }
+    },
+    {
+      "name": "Auth - Guest",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"nickname\": \"GuestSpeed\"\n}" },
+        "url": "{{baseUrl}}/auth/guest"
+      }
+    },
+    {
+      "name": "Rooms - Create Private Room",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"mode\": \"QUOTE\",\n  \"maxPlayers\": 4\n}" },
+        "url": "{{baseUrl}}/rooms"
+      }
+    },
+    {
+      "name": "Practice - Submit Result",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"textId\": \"<textId>\",\n  \"keys\": [{ \"k\": \"T\", \"t\": 200 }]\n}"
+        },
+        "url": "{{baseUrl}}/practice/result"
+      }
+    },
+    {
+      "name": "Texts - List Active",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/texts?mode=QUOTE&page=1&limit=20"
+      }
+    },
+    {
+      "name": "Texts - Submit New",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"mode\": \"QUOTE\",\n  \"difficulty\": \"MEDIUM\",\n  \"source\": \"Original\",\n  \"body\": \"Consistent practice at a steady rhythm always beats frantic bursts of speed followed by mistakes.\"\n}"
+        },
+        "url": "{{baseUrl}}/texts"
+      }
+    },
+    {
+      "name": "Leaderboard",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/leaderboard?period=alltime&mode=QUOTE"
+      }
+    },
+    {
+      "name": "Users - Profile Stats",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/users/racer/stats"
+      }
+    },
+    {
+      "name": "Users - My Weak Keys",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/users/me/weak-keys"
+      }
+    },
+    {
+      "name": "Admin - Metrics",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/admin/metrics"
+      }
+    },
+    {
+      "name": "Admin - List Flags",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/admin/flags?status=OPEN"
+      }
+    }
+  ]
+}

@@ -6,6 +6,10 @@ import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import CreateRoom from './pages/CreateRoom.jsx';
 import Practice from './pages/Practice.jsx';
+import Profile from './pages/Profile.jsx';
+import Leaderboard from './pages/Leaderboard.jsx';
+import SubmitText from './pages/SubmitText.jsx';
+import Admin from './pages/Admin.jsx';
 import RaceRoom from './pages/RaceRoom.jsx';
 import RaceTypingLab from './pages/RaceTypingLab.jsx';
 import { useAuthStore } from './store/authStore.js';
@@ -38,6 +42,11 @@ export function AppRoutes() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/practice" element={<Practice />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/profile/:username" element={<Profile />} />
+        <Route path="/leaderboard" element={<Leaderboard />} />
+        <Route path="/submit-text" element={<SubmitText />} />
+        <Route path="/admin" element={<Admin />} />
         <Route path="/create-room" element={<CreateRoom />} />
         <Route path="/race/:roomId" element={<RaceRoomWrapper />} />
         <Route path="/typing-lab" element={<RaceTypingLab />} />
