@@ -11,3 +11,4 @@
 7. **Client Scaffold (D, Stage 1.6):** Configured Tailwind with the 6 Section 5 color tokens, folder layout (`components/`, `hooks/`, `pages/`, `api/`, `store/`), and env-based API config.
 8. **Scoring Engine (B, Stage 3.1-3.2):** Implemented pure `computeResult(text, keys)` in `scoring.service.js` with Backspace/NFC/modifier handling, per-second WPM series, keyStats, and 7 unit tests including the Neha reference case.
 9. **Batch Ingestion (B, Stage 3.3-3.4):** Built `createTracker(text)` (size/key validation, seq reordering, duplicate rejection, `seqGaps`, `flushPending`) and `createSocketRateLimiter` (10 batches/s) with 5 unit tests.
+10. **Practice Endpoint (B, Stage 3.5):** Added `POST /api/v1/practice/result` with zod validation, `requireAuth`/`requireRacer` guards, server-side `computeResult`, 3 route tests, and `REQUESTS.md` mount request for D.

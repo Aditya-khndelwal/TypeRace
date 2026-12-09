@@ -1,5 +1,5 @@
 # STATUS (AI refreshes this from a repo audit at every session start)
-Last audit: 2026-12-09 15:15 IST by B Overall: 9/59 tasks (1 partial)
+Last audit: 2026-12-09 15:20 IST by B Overall: 9/59 tasks (2 partial)
 
 | Stage | Owner | Task | Status (TODO/PARTIAL/DONE/BLOCKED) | Evidence / branch / note |
 |-------|-------|------|-------------------------------------|--------------------------|
@@ -19,7 +19,7 @@ Last audit: 2026-12-09 15:15 IST by B Overall: 9/59 tasks (1 partial)
 | 3 | B | 3.2 | DONE | stage-3/scoring-engine merged to main; scoring.test.js (7/7) incl. Neha case pass |
 | 3 | B | 3.3 | DONE | stage-3/batch-ingestion merged to main; createTracker + batch.test.js (5/5) pass |
 | 3 | B | 3.4 | DONE | stage-3/batch-ingestion merged to main; createSocketRateLimiter + series/keyStats verified |
-| 3 | B | 3.5 | TODO | Depends on 1.2, 1.4, 3.1 |
+| 3 | B | 3.5 | PARTIAL | stage-3/practice-route merged to main; practice.test.js (3/3) passes; waiting on D to mount in app.js (REQUESTS.md) |
 | 4 | C | 4.1 | TODO | Depends on 1.6 |
 | 4 | C | 4.2 | TODO | Depends on 1.6 |
 | 4 | C | 4.3 | TODO | Depends on 4.2 |
