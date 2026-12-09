@@ -9,12 +9,14 @@ if (!globalThis.ResizeObserver) {
     disconnect() {}
   };
 }
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from '../App.jsx';
+import { fetchReplay, submitText } from '../api/client.js';
 import { useAuthStore } from '../store/authStore.js';
 
 vi.mock('../api/client.js', () => ({
+  fetchLiveRacers: vi.fn(async () => 0),
   extractErrorMessage: (err, fallback) => err?.message || fallback,
   fetchUserStats: vi.fn(async () => ({
     user: { id: 'u1', username: 'neha', role: 'RACER', createdAt: '2026-01-01T00:00:00Z' },
@@ -41,14 +43,14 @@ vi.mock('../api/client.js', () => ({
   updateAdminFlag: vi.fn(async () => ({})),
   updateAdminText: vi.fn(async () => ({})),
   updateAdminUser: vi.fn(async () => ({})),
-  fetchReplay: vi.fn(async () => ({ keys: [{ k: 'a', t: 100 }], checksumValid: true })),
+  fetchReplay: vi.fn(async () => ({ text: 'ab', keys: [{ k: 'a', t: 100 }, { k: 'x', t: 200 }, { k: 'Backspace', t: 300 }, { k: 'b', t: 400 }] })),
   fetchTexts: vi.fn(async () => ({
     items: [
       {
         _id: 'txt1',
-        body: 'Consistent practice at a steady rhythm always beats frantic bursts of speed followed by mistakes.',
+        body: 'ab',
         mode: 'QUOTE',
-        topRun: { wpm: 75 },
+        topRun: { raceId: 'r2', userId: 'u2', wpm: 75 },
       },
     ],
   })),
@@ -105,12 +107,19 @@ describe('Stage 10 Profile, KeyHeatmap, Leaderboard, SubmitText, Admin, Ghost Pr
     );
 
     const textarea = screen.getByLabelText(/Paragraph Text/i);
+    submitText.mockClear();
+    fireEvent.change(textarea, { target: { value: 'Too short.' } });
+    fireEvent.click(screen.getByRole('button', { name: /Submit Text/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent('between 80 and 400');
+    expect(submitText).not.toHaveBeenCalled();
+
     fireEvent.change(textarea, {
       target: {
         value:
           'Consistent practice at a steady rhythm always beats frantic bursts of speed followed by mistakes.',
       },
     });
+    expect(screen.getByRole('region', { name: 'Text preview' })).toHaveTextContent('Consistent practice');
     fireEvent.click(screen.getByRole('button', { name: /Submit Text/i }));
 
     await waitFor(() => {
@@ -136,18 +145,50 @@ describe('Stage 10 Profile, KeyHeatmap, Leaderboard, SubmitText, Admin, Ghost Pr
     });
   });
 
-  it('toggles Ghost opponent on Practice page', async () => {
-    render(
-      <MemoryRouter initialEntries={['/practice']}>
-        <AppRoutes />
-      </MemoryRouter>
-    );
-
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: /Ghost: Off/i })).toBeInTheDocument();
+  it('redirects non-admin racers away from admin', async () => {
+    useAuthStore.getState().setAuth({
+      token: 'tok', user: { id: 'u1', username: 'neha', role: 'RACER' },
     });
+    render(<MemoryRouter initialEntries={['/admin']}><AppRoutes /></MemoryRouter>);
+    expect(await screen.findByRole('heading', { name: /Multiplayer Typing Arena/i })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /Admin Console/i })).not.toBeInTheDocument();
+  });
 
-    fireEvent.click(screen.getByRole('button', { name: /Ghost: Off/i }));
-    expect(screen.getByText(/Top Run \(Ghost\)/i)).toBeInTheDocument();
+  it('scrubs admin playback and applies recorded backspaces', async () => {
+    useAuthStore.getState().setAuth({
+      token: 'tok-admin', user: { id: 'a1', username: 'admin', role: 'ADMIN' },
+    });
+    render(<MemoryRouter initialEntries={['/admin']}><AppRoutes /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Replay' }));
+    const timeline = await screen.findByRole('slider', { name: 'Timeline' });
+    const output = screen.getByLabelText('Reconstructed typing');
+    fireEvent.change(timeline, { target: { value: '250' } });
+    expect(output).toHaveTextContent('ax');
+    fireEvent.change(timeline, { target: { value: '350' } });
+    expect(output).toHaveTextContent(/^a$/);
+    fireEvent.change(timeline, { target: { value: '400' } });
+    expect(output).toHaveTextContent(/^ab$/);
+  });
+
+  it('loads the selected ghost from the replay API and advances using its event offsets', async () => {
+    useAuthStore.getState().setAuth({
+      token: 'tok', user: { id: 'u1', username: 'neha', role: 'RACER' },
+    });
+    fetchReplay.mockClear();
+    render(<MemoryRouter initialEntries={['/practice']}><AppRoutes /></MemoryRouter>);
+    const selector = await screen.findByLabelText('Ghost');
+    fireEvent.change(selector, { target: { value: 'top' } });
+    expect(await screen.findByText(/Top Run \(Ghost\)/i)).toBeInTheDocument();
+    expect(fetchReplay).toHaveBeenCalledWith('r2', 'u2');
+    const input = screen.getByLabelText(/Typing area/i);
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(500);
+    try {
+      fireEvent.keyDown(input, { key: 'a' });
+      clock.mockReturnValue(950);
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 80)));
+      expect(screen.getByText(/Top Run \(Ghost\)/i).closest('[data-testid^="track-lane-"]')).toHaveTextContent('75 WPM');
+    } finally {
+      clock.mockRestore();
+    }
   });
 });

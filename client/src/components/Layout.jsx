@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Toast } from '../layout/Feedback.jsx';
 import { useAuthStore } from '../store/authStore.js';
 
 function navLinkClass({ isActive }) {
@@ -40,7 +41,7 @@ export default function Layout({ children }) {
                 Leaderboard
               </NavLink>
               {isLoggedIn && !isGuest && (
-                <NavLink to="/submit-text" className={navLinkClass}>
+                <NavLink to="/texts/submit" className={navLinkClass}>
                   Submit Text
                 </NavLink>
               )}
@@ -57,7 +58,7 @@ export default function Layout({ children }) {
               <>
                 {!isGuest ? (
                   <Link
-                    to="/profile"
+                    to={`/u/${encodeURIComponent(user.username)}`}
                     className="px-2.5 py-1 rounded-lg bg-background border border-pending/20 text-correct hover:border-accent/50 transition"
                   >
                     {user.username || user.name}
@@ -95,7 +96,8 @@ export default function Layout({ children }) {
         </div>
       </header>
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-6">{children}</main>
+      <main className="flex-1 min-w-0 max-w-6xl w-full mx-auto px-4 py-6">{children}</main>
+      <Toast />
     </div>
   );
 }

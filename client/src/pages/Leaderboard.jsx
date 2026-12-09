@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { extractErrorMessage, fetchLeaderboard } from '../api/client.js';
+import { useAuthStore } from '../store/authStore.js';
 
 const PERIODS = [
   { id: 'daily', label: 'Daily' },
@@ -11,8 +12,10 @@ const PERIODS = [
 const MODES = ['', 'QUOTE', 'CODE', 'HINGLISH', 'NUMBERS'];
 
 export default function Leaderboard() {
+  const token = useAuthStore((state) => state.token);
   const [period, setPeriod] = useState('alltime');
   const [mode, setMode] = useState('');
+  const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -21,8 +24,9 @@ export default function Leaderboard() {
     let cancelled = false;
     setLoading(true);
     setError('');
+    setData(null);
 
-    fetchLeaderboard({ period, mode })
+    fetchLeaderboard({ period, mode, page })
       .then((res) => {
         if (!cancelled) setData(res);
       })
@@ -36,7 +40,7 @@ export default function Leaderboard() {
     return () => {
       cancelled = true;
     };
-  }, [period, mode]);
+  }, [period, mode, page, token]);
 
   const items = Array.isArray(data?.items) ? data.items : [];
   const myRank = data?.myRank || null;
@@ -56,7 +60,8 @@ export default function Leaderboard() {
             <button
               key={p.id}
               type="button"
-              onClick={() => setPeriod(p.id)}
+              onClick={() => { setPage(1); setPeriod(p.id); }}
+              aria-pressed={period === p.id}
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                 period === p.id
                   ? 'bg-accent text-background'
@@ -70,7 +75,7 @@ export default function Leaderboard() {
           <select
             aria-label="Filter by mode"
             value={mode}
-            onChange={(e) => setMode(e.target.value)}
+            onChange={(e) => { setPage(1); setMode(e.target.value); }}
             className="rounded-lg bg-surface border border-pending/20 px-3 py-1.5 text-xs text-correct"
           >
             {MODES.map((m) => (
@@ -105,7 +110,7 @@ export default function Leaderboard() {
       <div className="rounded-xl bg-surface border border-pending/20 overflow-hidden">
         {loading ? (
           <div className="p-6 text-sm text-pending">Loading rankings...</div>
-        ) : items.length === 0 ? (
+        ) : error ? null : items.length === 0 ? (
           <div className="p-6 text-sm text-pending">No qualifying runs for this filter yet.</div>
         ) : (
           <div className="overflow-x-auto">
@@ -124,13 +129,13 @@ export default function Leaderboard() {
                   <tr key={row.userId || row.username}>
                     <td className="px-4 py-2.5 font-mono font-bold text-accent">#{row.rank}</td>
                     <td className="px-4 py-2.5">
-                      <Link to={`/profile/${row.username}`} className="text-correct hover:text-accent">
+                      <Link to={`/u/${encodeURIComponent(row.username)}`} className="text-correct hover:text-accent">
                         {row.username}
                       </Link>
                     </td>
                     <td className="px-4 py-2.5 font-bold text-accent">{row.netWpm ?? row.bestWpm ?? 0}</td>
                     <td className="px-4 py-2.5">{row.acc ?? row.avgAcc ?? 0}%</td>
-                    <td className="px-4 py-2.5 text-pending">{row.races ?? '-'}</td>
+                    <td className="px-4 py-2.5 text-pending">{row.racesInPeriod ?? row.totalRaces ?? row.races ?? '-'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -138,6 +143,15 @@ export default function Leaderboard() {
           </div>
         )}
       </div>
+      {!loading && data?.totalPages > 1 && (
+        <nav aria-label="Leaderboard pages" className="flex flex-wrap items-center gap-3 text-sm">
+          <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}
+            className="rounded border border-pending/30 px-3 py-1">Previous</button>
+          <span>Page {page} of {data.totalPages}</span>
+          <button type="button" disabled={page >= data.totalPages} onClick={() => setPage(page + 1)}
+            className="rounded border border-pending/30 px-3 py-1">Next</button>
+        </nav>
+      )}
     </div>
   );
 }

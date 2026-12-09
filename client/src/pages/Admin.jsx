@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   extractErrorMessage,
   fetchAdminFlags,
@@ -10,90 +10,82 @@ import {
   updateAdminText,
   updateAdminUser,
 } from '../api/client.js';
-import { useAuthStore } from '../store/authStore.js';
+import AdminReplay from './AdminReplay.jsx';
 
 export default function Admin() {
-  const user = useAuthStore((s) => s.user);
   const [tab, setTab] = useState('flags');
   const [metrics, setMetrics] = useState(null);
   const [flags, setFlags] = useState([]);
   const [texts, setTexts] = useState([]);
   const [users, setUsers] = useState([]);
   const [replayData, setReplayData] = useState(null);
+  const [replayTarget, setReplayTarget] = useState(null);
+  const [replayError, setReplayError] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState({});
+  const loadId = useRef(0);
 
   const loadAll = useCallback(async () => {
+    const requestId = ++loadId.current;
     setLoading(true);
     setError('');
     try {
       const [m, f, t, u] = await Promise.all([
         fetchAdminMetrics(),
-        fetchAdminFlags({ limit: 50 }),
-        fetchAdminTexts({ limit: 50 }),
-        fetchAdminUsers({ limit: 50 }),
+        fetchAdminFlags({ limit: 20, page: tab === 'flags' ? page : 1 }),
+        fetchAdminTexts({ limit: 20, page: tab === 'texts' ? page : 1 }),
+        fetchAdminUsers({ limit: 20, page: tab === 'users' ? page : 1 }),
       ]);
+      if (requestId !== loadId.current) return;
       setMetrics(m);
       setFlags(Array.isArray(f?.items) ? f.items : []);
       setTexts(Array.isArray(t?.items) ? t.items : []);
       setUsers(Array.isArray(u?.items) ? u.items : []);
+      setPages({ flags: f?.totalPages, texts: t?.totalPages, users: u?.totalPages });
     } catch (err) {
-      setError(extractErrorMessage(err, 'Failed to load admin data'));
+      if (requestId === loadId.current) setError(extractErrorMessage(err, 'Failed to load admin data'));
     } finally {
-      setLoading(false);
+      if (requestId === loadId.current) setLoading(false);
     }
-  }, []);
+  }, [page, tab]);
 
   useEffect(() => {
-    if (user?.role === 'ADMIN') {
-      void loadAll();
-    } else {
-      setLoading(false);
-    }
-  }, [user, loadAll]);
+    void loadAll();
+    return () => { loadId.current += 1; };
+  }, [loadAll]);
 
-  if (user?.role !== 'ADMIN') {
-    return (
-      <div role="alert" className="rounded-xl bg-surface border border-error/40 p-6 text-sm text-error">
-        Admin access required.
-      </div>
-    );
-  }
+  useEffect(() => {
+    if (!replayTarget) return undefined;
+    let cancelled = false;
+    fetchReplay(replayTarget.raceId, replayTarget.userId)
+      .then((data) => { if (!cancelled) setReplayData(data); })
+      .catch((err) => { if (!cancelled) setReplayError(extractErrorMessage(err, 'Replay unavailable')); });
+    return () => { cancelled = true; };
+  }, [replayTarget]);
 
-  const handleFlagAction = async (flagId, action, banUser = false) => {
+  const moderate = async (update, successMessage) => {
+    setSaving(true);
+    setError('');
+    setNotice('');
     try {
-      await updateAdminFlag(flagId, { action, banUser });
+      await update();
+      setNotice(successMessage);
       await loadAll();
     } catch (err) {
-      setError(extractErrorMessage(err, 'Failed to update flag'));
+      setError(extractErrorMessage(err, 'Could not save the moderation action'));
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleTextStatus = async (textId, status) => {
-    try {
-      await updateAdminText(textId, { status });
-      await loadAll();
-    } catch (err) {
-      setError(extractErrorMessage(err, 'Failed to update text'));
-    }
-  };
-
-  const handleToggleBan = async (userId, isBanned) => {
-    try {
-      await updateAdminUser(userId, { isBanned: !isBanned });
-      await loadAll();
-    } catch (err) {
-      setError(extractErrorMessage(err, 'Failed to update user'));
-    }
-  };
-
-  const handleInspectReplay = async (raceId, userId) => {
-    try {
-      const data = await fetchReplay(raceId, userId);
-      setReplayData(data);
-    } catch (err) {
-      setError(extractErrorMessage(err, 'Replay unavailable'));
-    }
+  const handleInspectReplay = (raceId, userId) => {
+    setReplayData(null);
+    setReplayError('');
+    setReplayTarget({ raceId, userId });
   };
 
   return (
@@ -113,20 +105,20 @@ export default function Admin() {
         <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="rounded-xl bg-surface border border-pending/20 p-4">
             <div className="text-xs uppercase text-pending">Live Rooms</div>
-            <div className="text-2xl font-bold text-accent">{metrics.liveRooms ?? 0}</div>
+            <div className="text-2xl font-bold text-accent">{metrics.totalRacers === undefined ? 'Unavailable' : metrics.liveRooms}</div>
           </div>
           <div className="rounded-xl bg-surface border border-pending/20 p-4">
             <div className="text-xs uppercase text-pending">Active Races</div>
-            <div className="text-2xl font-bold text-correct">{metrics.activeRaces ?? 0}</div>
+            <div className="text-2xl font-bold text-correct">{metrics.activeRaces ?? 'Unavailable'}</div>
           </div>
           <div className="rounded-xl bg-surface border border-pending/20 p-4">
             <div className="text-xs uppercase text-pending">Connected Racers</div>
-            <div className="text-2xl font-bold text-correct">{metrics.totalRacers ?? 0}</div>
+            <div className="text-2xl font-bold text-correct">{metrics.totalRacers ?? 'Unavailable'}</div>
           </div>
           <div className="rounded-xl bg-surface border border-pending/20 p-4">
             <div className="text-xs uppercase text-pending">Open Flags</div>
             <div className="text-2xl font-bold text-error">
-              {flags.filter((f) => f.status === 'OPEN').length}
+              {metrics.totals?.openFlags ?? flags.filter((f) => f.status === 'OPEN').length}
             </div>
           </div>
         </section>
@@ -138,16 +130,19 @@ export default function Admin() {
         </div>
       )}
 
-      <div className="flex gap-2">
+      {notice && <p role="status" className="text-accent">{notice}</p>}
+      <div className="flex flex-wrap gap-2">
         {[
-          { id: 'flags', label: `Flags (${flags.length})` },
-          { id: 'texts', label: `Texts (${texts.length})` },
-          { id: 'users', label: `Users (${users.length})` },
+          { id: 'flags', label: 'Flags' },
+          { id: 'texts', label: 'Texts' },
+          { id: 'users', label: 'Users' },
         ].map((t) => (
           <button
             key={t.id}
             type="button"
-            onClick={() => setTab(t.id)}
+            aria-pressed={tab === t.id}
+            disabled={saving}
+            onClick={() => { setPage(1); setTab(t.id); }}
             className={`rounded-lg px-4 py-2 text-xs font-semibold transition ${
               tab === t.id
                 ? 'bg-accent text-background'
@@ -163,6 +158,8 @@ export default function Admin() {
         <div className="rounded-xl bg-surface border border-pending/20 p-6 text-sm text-pending">
           Loading admin records...
         </div>
+      ) : { flags, texts, users }[tab].length === 0 ? (
+        <p role="status" className="rounded-xl bg-surface p-5">No {tab} to show.</p>
       ) : tab === 'flags' ? (
         <div className="rounded-xl bg-surface border border-pending/20 overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -188,7 +185,7 @@ export default function Admin() {
                     <td className="px-4 py-2.5 flex flex-wrap gap-2">
                       <button
                         type="button"
-                        onClick={() => void handleInspectReplay(rid, uid)}
+                        onClick={() => handleInspectReplay(rid, uid)}
                         className="rounded border border-pending/30 px-2 py-1 text-xs text-correct"
                       >
                         Replay
@@ -197,14 +194,24 @@ export default function Admin() {
                         <>
                           <button
                             type="button"
-                            onClick={() => void handleFlagAction(f._id, 'DISMISS', false)}
+                            disabled={saving}
+                            onClick={() => void moderate(() => updateAdminFlag(f._id, { action: 'DISMISS' }), 'Flag dismissed.')}
                             className="rounded border border-accent/50 px-2 py-1 text-xs text-accent"
                           >
                             Dismiss
                           </button>
                           <button
                             type="button"
-                            onClick={() => void handleFlagAction(f._id, 'CONFIRM', true)}
+                            disabled={saving}
+                            onClick={() => void moderate(() => updateAdminFlag(f._id, { action: 'CONFIRM' }), 'Flag confirmed.')}
+                            className="rounded border border-error/50 px-2 py-1 text-xs text-error"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            type="button"
+                            disabled={saving || f.userId?.role === 'ADMIN'}
+                            onClick={() => void moderate(() => updateAdminFlag(f._id, { action: 'CONFIRM', banUser: true }), 'Flag confirmed and racer banned.')}
                             className="rounded bg-error px-2 py-1 text-xs font-semibold text-white"
                           >
                             Confirm &amp; Ban
@@ -239,7 +246,8 @@ export default function Admin() {
                     {t.status !== 'ACTIVE' && (
                       <button
                         type="button"
-                        onClick={() => void handleTextStatus(t._id, 'ACTIVE')}
+                          disabled={saving}
+                          onClick={() => void moderate(() => updateAdminText(t._id, { status: 'ACTIVE' }), 'Text approved.')}
                         className="rounded bg-accent px-2.5 py-1 text-xs font-semibold text-background"
                       >
                         Approve
@@ -248,7 +256,8 @@ export default function Admin() {
                     {t.status !== 'DISABLED' && (
                       <button
                         type="button"
-                        onClick={() => void handleTextStatus(t._id, 'DISABLED')}
+                          disabled={saving}
+                          onClick={() => void moderate(() => updateAdminText(t._id, { status: 'DISABLED' }), 'Text disabled.')}
                         className="rounded border border-error/50 px-2.5 py-1 text-xs text-error"
                       >
                         Disable
@@ -285,7 +294,8 @@ export default function Admin() {
                     {u.role !== 'ADMIN' && (
                       <button
                         type="button"
-                        onClick={() => void handleToggleBan(u._id || u.id, u.isBanned)}
+                        disabled={saving}
+                        onClick={() => void moderate(() => updateAdminUser(u._id || u.id, { isBanned: !u.isBanned }), u.isBanned ? 'Racer unbanned.' : 'Racer banned.')}
                         className="rounded border border-pending/30 px-2.5 py-1 text-xs text-correct hover:border-accent"
                       >
                         {u.isBanned ? 'Unban' : 'Ban'}
@@ -299,23 +309,20 @@ export default function Admin() {
         </div>
       )}
 
+      {pages[tab] > 1 && (
+        <nav aria-label="Admin record pages" className="flex flex-wrap items-center gap-3 text-sm">
+          <button type="button" disabled={loading || saving || page <= 1}
+            onClick={() => setPage(page - 1)} className="rounded border border-pending/30 px-3 py-1">Previous</button>
+          <span>Page {page} of {pages[tab]}</span>
+          <button type="button" disabled={loading || saving || page >= pages[tab]}
+            onClick={() => setPage(page + 1)} className="rounded border border-pending/30 px-3 py-1">Next</button>
+        </nav>
+      )}
+
+      {replayTarget && !replayData && !replayError && <p role="status">Loading replay…</p>}
+      {replayError && <p role="alert" className="text-error">{replayError}</p>}
       {replayData && (
-        <div className="rounded-xl bg-surface border border-accent/40 p-4 space-y-2">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-accent">Keystroke Replay Inspection</h2>
-            <button
-              type="button"
-              onClick={() => setReplayData(null)}
-              className="text-xs text-pending hover:text-correct"
-            >
-              Close
-            </button>
-          </div>
-          <div className="text-xs font-mono text-pending">
-            Events: {replayData.keys?.length || 0} · Checksum verified:{' '}
-            {String(replayData.checksumValid ?? true)}
-          </div>
-        </div>
+        <AdminReplay replay={replayData} onClose={() => { setReplayTarget(null); setReplayData(null); }} />
       )}
     </div>
   );

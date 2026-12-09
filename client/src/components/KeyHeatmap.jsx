@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 
 const ROWS = [
+  ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
   ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
   ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
   ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
@@ -24,7 +25,11 @@ export default function KeyHeatmap({ weakKeys = [] }) {
     const map = new Map();
     for (const item of weakKeys) {
       if (item?.key) {
-        map.set(item.key.toLowerCase(), item);
+        const key = item.key.toLowerCase();
+        const previous = map.get(key);
+        const presses = (previous?.presses ?? 0) + item.presses;
+        const errors = (previous?.errors ?? 0) + item.errors;
+        map.set(key, { presses, errors, errorRate: presses ? Math.round(errors / presses * 1000) / 10 : 0 });
       }
     }
     return map;
@@ -36,7 +41,7 @@ export default function KeyHeatmap({ weakKeys = [] }) {
     <section className="rounded-xl bg-surface border border-pending/20 p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-bold text-correct">Key Accuracy Heatmap</h2>
-        <div className="flex items-center gap-3 text-[11px] text-pending">
+        <div className="flex flex-wrap items-center gap-3 text-[11px] text-correct/75">
           <span className="inline-flex items-center gap-1">
             <span className="h-2.5 w-2.5 rounded bg-correct/30 inline-block" /> ≤2% err
           </span>
@@ -49,9 +54,10 @@ export default function KeyHeatmap({ weakKeys = [] }) {
         </div>
       </div>
 
-      <div className="space-y-1.5 overflow-x-auto pb-1">
+      {!weakKeys.length && <p role="status" className="text-sm text-correct/75">Finish a race to see your key accuracy.</p>}
+      <div className="space-y-1.5 pb-1">
         {ROWS.map((row, idx) => (
-          <div key={idx} className="flex justify-center gap-1.5">
+          <div key={idx} className="flex justify-center gap-1 sm:gap-1.5">
             {row.map((k) => {
               const stat = keyMap.get(k);
               const title = stat
@@ -62,7 +68,7 @@ export default function KeyHeatmap({ weakKeys = [] }) {
                   key={k}
                   title={title}
                   data-testid={`heatmap-key-${k}`}
-                  className={`w-9 h-10 rounded-lg border flex flex-col items-center justify-center font-mono text-xs select-none ${getHeatClass(
+                  className={`w-9 min-w-0 h-10 rounded-lg border flex flex-col items-center justify-center font-mono text-xs select-none ${getHeatClass(
                     stat
                   )}`}
                 >
