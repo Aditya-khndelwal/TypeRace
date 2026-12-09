@@ -1,5 +1,5 @@
 # STATUS (AI refreshes this from a repo audit at every session start)
-Last audit: 2026-12-09 15:33 IST by C Overall: 12/59 tasks (2 partial)
+Last audit: 2026-12-09 15:35 IST by C Overall: 13/59 tasks (2 partial)
 
 | Stage | Owner | Task | Status (TODO/PARTIAL/DONE/BLOCKED) | Evidence / branch / note |
 |-------|-------|------|-------------------------------------|--------------------------|
@@ -23,7 +23,7 @@ Last audit: 2026-12-09 15:33 IST by C Overall: 12/59 tasks (2 partial)
 | 4 | C | 4.1 | DONE | stage-4/typing-area merged to main; TypingArea + TypingArea.test.jsx (2/2), lint, build pass |
 | 4 | C | 4.2 | DONE | stage-4/use-typing merged to main; useTyping.js + useTyping.test.js (2/2) + lint pass |
 | 4 | C | 4.3 | DONE | stage-4/integrity-capture merged to main; paste block + blur/focus callbacks tested (3/3) |
-| 4 | C | 4.4 | TODO | Depends on 4.2 |
+| 4 | C | 4.4 | DONE | stage-4/keystroke-batcher merged to main; 200ms batcher + fake-timer tests (2/2) + lint pass |
 | 4 | C | 4.5 | TODO | Depends on 4.1-4.4 |
 | 5 | E | 5.1 | TODO | Depends on 1.6 |
 | 5 | E | 5.2 | TODO | Depends on 1.4, 5.1 |
