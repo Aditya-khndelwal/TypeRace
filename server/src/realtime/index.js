@@ -2,6 +2,7 @@ import { verifyToken } from '../middlewares/auth.middleware.js';
 import { roomManager } from '../services/room.manager.js';
 import { registerTimeHandlers } from './time.handlers.js';
 import { registerRoomHandlers } from './rooms.handlers.js';
+import { createRaceLifecycle } from './race.lifecycle.js';
 
 /**
  * Extracts raw JWT or guest token from Socket.io handshake.
@@ -57,13 +58,18 @@ export function createSocketAuthMiddleware({ verifyTokenFn = verifyToken } = {})
  * @param {import('socket.io').Server} io
  * @param {{ manager?: object, verifyTokenFn?: Function }} [options]
  */
-export function attachRealtime(io, { manager = roomManager, verifyTokenFn = verifyToken } = {}) {
+export function attachRealtime(
+  io,
+  { manager = roomManager, verifyTokenFn = verifyToken, lifecycleOptions = {} } = {}
+) {
   io.use(createSocketAuthMiddleware({ verifyTokenFn }));
+  const lifecycle = createRaceLifecycle({ io, manager, options: lifecycleOptions });
 
   io.on('connection', (socket) => {
     socket.data.manager = manager;
     registerTimeHandlers(socket);
-    registerRoomHandlers(io, socket, { manager });
+    registerRoomHandlers(io, socket, { manager, lifecycle });
+    lifecycle.registerRaceHandlers(socket);
   });
 
   return io;
