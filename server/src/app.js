@@ -11,6 +11,7 @@ import textsRoutes from './routes/texts.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import usersRoutes from './routes/users.routes.js';
 import racesRoutes from './routes/races.routes.js';
+import leaderboardRoutes from './routes/leaderboard.routes.js';
 
 export function createApp({ testRoutes } = {}) {
   const app = express();
@@ -41,6 +42,7 @@ export function createApp({ testRoutes } = {}) {
   app.use('/api/v1/admin', adminRoutes);
   app.use('/api/v1/users', usersRoutes);
   app.use('/api/v1/races', racesRoutes);
+  app.use('/api/v1/leaderboard', leaderboardRoutes);
 
   if (typeof testRoutes === 'function') {
     testRoutes(app);

@@ -3,6 +3,7 @@ import { Server as SocketIOServer } from 'socket.io';
 import app from './app.js';
 import { env } from './config/env.js';
 import { connectDB } from './config/db.js';
+import { startLeaderboardCron } from './services/leaderboard.service.js';
 
 export function createServer() {
   const httpServer = http.createServer(app);
@@ -19,6 +20,9 @@ export function createServer() {
 
 export async function startServer() {
   await connectDB();
+  if (env.nodeEnv !== 'test') {
+    startLeaderboardCron();
+  }
   const { httpServer } = createServer();
   return new Promise((resolve) => {
     httpServer.listen(env.port, () => {
