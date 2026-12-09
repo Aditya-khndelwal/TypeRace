@@ -27,3 +27,7 @@
 22. **Anti-Cheat Engine (B, Stage 8.1-8.2):** Implemented pure 6-signal `analyse(keys, result, meta)` + keystroke compression/checksum in `anticheat.service.js` with 6 unit tests.
 23. **Replay & Admin Flags API (B, Stage 8.4):** Added `GET /races/:id/replay/:userId` and `GET/PATCH /admin/flags` (confirm/ban/dismiss) with 6 route tests and `REQUESTS.md` mount request for D.
 24. **Cheat-Bot & Load Test (B, Stage 8.5-8.6):** Added `server/scripts/cheatbot.js` (400 WPM, 30 ms intervals) and `loadtest/race.yml` (Artillery 50-racer scenario, p95 < 150 ms).
+25. **Stats Hook & Profile APIs (D, Stage 9.2-9.3):** Built `stats.service.applyRace()` (stats, PBs, `topRun`, `$inc keystats`, skips guests/flagged), `GET /users/:username/stats`, `GET /users/me/weak-keys`, and `GET /races/:id`.
+26. **Leaderboard Service & Cron (D, Stage 9.4):** Built `leaderboard.service.js` (daily/weekly/all-time, min 10 races for all-time, excludes flagged/guests/banned, pinned `myRank`, `node-cron` daily job) and `GET /leaderboard`.
+27. **Admin Users & Metrics + Route Mounts (D, Stage 9.5):** Added `GET/PATCH /admin/users`, `GET /admin/metrics` with `metrics.js` live provider, and mounted B's `replayRoutes` & `adminFlagsRoutes`.
+28. **Full Seed (D, Stage 9.6):** Expanded `seed.js` + `seedTexts.js` to 10 users, 64 texts across 4 modes, 160 races with compressed keystrokes, PBs, and 2 `OPEN` flags (idempotent).
