@@ -12,7 +12,7 @@ A real-time multiplayer typing arena where up to 8 racers compete on the same pa
 | B · abhishek14957 | 3, 8 | [abhishek14957](https://github.com/abhishek14957) |
 | C · adityaanand25 | 4, 7 | [adityaanand25](https://github.com/adityaanand25) |
 | D · Aditya Khandelwal | 1, 9 | [Aditya-khndelwal](https://github.com/Aditya-khndelwal) |
-| E · Pages, admin and delivery | 5, 10 | [lrklep](https://github.com/lrklep) |
+| E · Abhay Krishna Udainiya | 5, 10 | [lrklep](https://github.com/lrklep) |
 
 ## Links
 
