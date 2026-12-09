@@ -1,5 +1,5 @@
 # STATUS (AI refreshes this from a repo audit at every session start)
-Last audit: 2026-12-09 15:53 IST by C Overall: 16/59 tasks (3 partial)
+Last audit: 2026-12-09 15:56 IST by C Overall: 17/59 tasks (3 partial)
 
 | Stage | Owner | Task | Status (TODO/PARTIAL/DONE/BLOCKED) | Evidence / branch / note |
 |-------|-------|------|-------------------------------------|--------------------------|
@@ -39,7 +39,7 @@ Last audit: 2026-12-09 15:53 IST by C Overall: 16/59 tasks (3 partial)
 | 7 | C | 7.1 | DONE | stage-7/clock-sync merged to main; useClockSync.js + 5-min offset test pass |
 | 7 | C | 7.2 | DONE | stage-7/socket-and-race-hook merged to main; socket.js + useRace.js + useRace.test.js pass |
 | 7 | C | 7.3 | DONE | stage-7/countdown merged to main; Countdown.jsx + Countdown.test.jsx + lint pass |
-| 7 | C | 7.4 | TODO | Depends on 7.2 |
+| 7 | C | 7.4 | DONE | stage-7/track merged to main; Track.jsx (Framer Motion CSS transform) + Track.test.jsx pass |
 | 7 | C | 7.5 | TODO | Depends on 7.2 |
 | 7 | C | 7.6 | TODO | Depends on 7.1-7.5 |
 | 7 | C | 7.7 | TODO | P2 bonus; depends on 7.6 |

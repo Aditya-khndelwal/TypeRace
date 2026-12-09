@@ -20,3 +20,4 @@
 16. **Clock Sync Hook (C, Stage 7.1):** Implemented `useClockSync.js` (5 `time:ping` samples, median RTT/offset, `serverNow()`) verified with a 5-minute clock-skew fake-socket test.
 17. **Race Socket & Hook (C, Stage 7.2):** Built `socket.js` and `useRace.js` handling room events, delayed text reveal at `startAt`, `race:progress` merging, and `race:keys`/`race:meta` emitters.
 18. **Countdown Overlay (C, Stage 7.3):** Created `Countdown.jsx` full-screen `3-2-1-GO` overlay driven by `serverNow()` vs `startAt` with `onGo` auto-focus callback.
+19. **Race Track (C, Stage 7.4):** Built `Track.jsx` with up to 8 memoised racer lanes, highlighted own lane, translucent ghost car, and GPU-composited Framer Motion transform animation.
