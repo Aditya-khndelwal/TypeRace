@@ -69,13 +69,18 @@ export function serializeRoomState(room) {
     textId: room.textId,
     hostId: room.hostId,
     waitingSince: room.waitingSince,
-    racers: room.racers.map((r) => ({
-      userId: r.userId,
-      name: r.name,
-      isGuest: Boolean(r.isGuest),
-      connected: Boolean(r.connected),
-      joinedAt: r.joinedAt,
-    })),
+    racers: room.racers.map((r) => {
+      const base = {
+        userId: r.userId,
+        name: r.name,
+        isGuest: Boolean(r.isGuest),
+        connected: Boolean(r.connected),
+        joinedAt: r.joinedAt,
+      };
+      if (r.isGhost) base.isGhost = true;
+      if (!r.connected && !r.isGhost) base.disconnected = true;
+      return base;
+    }),
   };
 }
 
@@ -290,6 +295,23 @@ export function createRoomManager({ maxRoomSize = env.maxRoomSize } = {}) {
     return { room, deleted: false, code: room.code, removedRacer: removed };
   }
 
+  function markDisconnected({ socketId, now = Date.now() } = {}) {
+    if (!socketId) return null;
+    const code = socketIndex.get(socketId);
+    if (!code) return null;
+    const room = rooms.get(code);
+    socketIndex.delete(socketId);
+    if (!room) return null;
+
+    const racer = room.racers.find((r) => r.socketId === socketId);
+    if (!racer) return null;
+
+    racer.connected = false;
+    racer.disconnectedAt = now;
+    racer.socketId = null;
+    return { room, racer };
+  }
+
   function deleteRoom(code) {
     const normalized = code?.trim().toUpperCase();
     const room = rooms.get(normalized);
@@ -350,6 +372,7 @@ export function createRoomManager({ maxRoomSize = env.maxRoomSize } = {}) {
     joinRoom,
     quickMatch,
     leaveRoom,
+    markDisconnected,
     deleteRoom,
     listRooms,
     getMetrics,

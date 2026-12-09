@@ -60,7 +60,7 @@ export function broadcastRoomState(io, room) {
  * @param {import('socket.io').Socket} socket
  * @param {{ manager: object }} deps
  */
-export function registerRoomHandlers(io, socket, { manager }) {
+export function registerRoomHandlers(io, socket, { manager, lifecycle = null }) {
   async function leavePreviousSocketRoom(targetCode = null) {
     const current = manager.getRoomBySocket(socket.id);
     if (!current || (targetCode && current.code === targetCode)) {
@@ -70,6 +70,7 @@ export function registerRoomHandlers(io, socket, { manager }) {
     const result = manager.leaveRoom({ code: current.code, socketId: socket.id });
     if (result.room && !result.deleted) {
       broadcastRoomState(io, result.room);
+      lifecycle?.onRoomLeft(result.room);
     }
   }
 
@@ -78,7 +79,7 @@ export function registerRoomHandlers(io, socket, { manager }) {
       const mode = typeof payload?.mode === 'string' ? payload.mode.trim().toUpperCase() : 'QUOTE';
       await leavePreviousSocketRoom();
 
-      const { room } = manager.quickMatch({
+      const { room, rejoined } = manager.quickMatch({
         user: socket.user,
         socketId: socket.id,
         mode,
@@ -87,6 +88,7 @@ export function registerRoomHandlers(io, socket, { manager }) {
       socket.join(roomChannel(room.code));
       const state = serializeRoomState(room);
       io.to(roomChannel(room.code)).emit('room:state', state);
+      lifecycle?.onRoomJoined(room, { socket, rejoined: Boolean(rejoined) });
       sendAck(ack, { ok: true, data: state });
     } catch (err) {
       handleRoomError(socket, ack, err);
@@ -104,7 +106,7 @@ export function registerRoomHandlers(io, socket, { manager }) {
       await leavePreviousSocketRoom(rawCode);
       await hydratePrivateRoomIfNeeded(manager, rawCode);
 
-      const { room } = manager.joinRoom({
+      const { room, rejoined } = manager.joinRoom({
         code: rawCode,
         user: socket.user,
         socketId: socket.id,
@@ -113,6 +115,7 @@ export function registerRoomHandlers(io, socket, { manager }) {
       socket.join(roomChannel(room.code));
       const state = serializeRoomState(room);
       io.to(roomChannel(room.code)).emit('room:state', state);
+      lifecycle?.onRoomJoined(room, { socket, rejoined: Boolean(rejoined) });
       sendAck(ack, { ok: true, data: state });
     } catch (err) {
       handleRoomError(socket, ack, err);
@@ -129,6 +132,9 @@ export function registerRoomHandlers(io, socket, { manager }) {
   });
 
   socket.on('disconnect', async () => {
+    if (lifecycle?.onSocketDisconnect(socket)) {
+      return;
+    }
     await leavePreviousSocketRoom();
   });
 }

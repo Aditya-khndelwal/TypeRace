@@ -14,6 +14,7 @@ import usersRoutes from './routes/users.routes.js';
 import racesRoutes from './routes/races.routes.js';
 import replayRoutes from './routes/replay.routes.js';
 import leaderboardRoutes from './routes/leaderboard.routes.js';
+import roomsRoutes from './routes/rooms.routes.js';
 
 export function createApp({ testRoutes } = {}) {
   const app = express();
@@ -47,6 +48,7 @@ export function createApp({ testRoutes } = {}) {
   app.use('/api/v1/races', replayRoutes);
   app.use('/api/v1/races', racesRoutes);
   app.use('/api/v1/leaderboard', leaderboardRoutes);
+  app.use('/api/v1/rooms', roomsRoutes);
 
   if (typeof testRoutes === 'function') {
     testRoutes(app);
