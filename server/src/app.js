@@ -9,8 +9,10 @@ import authRoutes from './routes/auth.routes.js';
 import practiceRoutes from './routes/practice.routes.js';
 import textsRoutes from './routes/texts.routes.js';
 import adminRoutes from './routes/admin.routes.js';
+import adminFlagsRoutes from './routes/adminFlags.routes.js';
 import usersRoutes from './routes/users.routes.js';
 import racesRoutes from './routes/races.routes.js';
+import replayRoutes from './routes/replay.routes.js';
 import leaderboardRoutes from './routes/leaderboard.routes.js';
 
 export function createApp({ testRoutes } = {}) {
@@ -39,8 +41,10 @@ export function createApp({ testRoutes } = {}) {
   app.use('/api/v1/auth', authRateLimiter, authRoutes);
   app.use('/api/v1/practice', practiceRoutes);
   app.use('/api/v1/texts', textsRoutes);
+  app.use('/api/v1/admin/flags', adminFlagsRoutes);
   app.use('/api/v1/admin', adminRoutes);
   app.use('/api/v1/users', usersRoutes);
+  app.use('/api/v1/races', replayRoutes);
   app.use('/api/v1/races', racesRoutes);
   app.use('/api/v1/leaderboard', leaderboardRoutes);
 
