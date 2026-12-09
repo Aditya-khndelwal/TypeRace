@@ -31,3 +31,4 @@
 26. **Leaderboard Service & Cron (D, Stage 9.4):** Built `leaderboard.service.js` (daily/weekly/all-time, min 10 races for all-time, excludes flagged/guests/banned, pinned `myRank`, `node-cron` daily job) and `GET /leaderboard`.
 27. **Admin Users & Metrics + Route Mounts (D, Stage 9.5):** Added `GET/PATCH /admin/users`, `GET /admin/metrics` with `metrics.js` live provider, and mounted B's `replayRoutes` & `adminFlagsRoutes`.
 28. **Full Seed (D, Stage 9.6):** Expanded `seed.js` + `seedTexts.js` to 10 users, 64 texts across 4 modes, 160 races with compressed keystrokes, PBs, and 2 `OPEN` flags (idempotent).
+29. **Themes, Font Size & Sound (C, Stage 7.7):** Added 4 high-contrast themes (`themes.js`), `useRaceSettings.js` persistence, font-size selector, and Web Audio keypress click toggle in `RaceRoom.jsx`.
