@@ -1,5 +1,5 @@
 # STATUS (AI refreshes this from a repo audit at every session start)
-Last audit: 2026-12-09 15:08 IST by A Overall: 4/59 tasks (1 partial)
+Last audit: 2026-12-09 15:10 IST by A Overall: 5/59 tasks (1 partial)
 
 | Stage | Owner | Task | Status (TODO/PARTIAL/DONE/BLOCKED) | Evidence / branch / note |
 |-------|-------|------|-------------------------------------|--------------------------|
@@ -11,7 +11,7 @@ Last audit: 2026-12-09 15:08 IST by A Overall: 4/59 tasks (1 partial)
 | 1 | D | 1.6 | TODO | Not started (depends on 1.1) |
 | 2 | A | 2.1 | TODO | Depends on 1.4 verifyToken |
 | 2 | A | 2.2 | TODO | Depends on 1.4 / 2.1 |
-| 2 | A | 2.3 | TODO | Depends on 1.1 |
+| 2 | A | 2.3 | DONE | stage-2/room-manager merged to main; npm test -- room (6/6) + lint pass |
 | 2 | A | 2.4 | TODO | Depends on 2.1, 2.3 |
 | 2 | A | 2.5 | TODO | Depends on 1.4, 2.3 |
 | 2 | A | 2.6 | TODO | Depends on 2.3, 2.4 |
