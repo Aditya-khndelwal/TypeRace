@@ -10,3 +10,4 @@
 6. **Seed Skeleton (D, Stage 1.5):** Added idempotent `server/scripts/seed.js` creating `admin@demo.com`, `racer@demo.com`, and 10 starter texts across all 4 modes.
 7. **Client Scaffold (D, Stage 1.6):** Configured Tailwind with the 6 Section 5 color tokens, folder layout (`components/`, `hooks/`, `pages/`, `api/`, `store/`), and env-based API config.
 8. **Scoring Engine (B, Stage 3.1-3.2):** Implemented pure `computeResult(text, keys)` in `scoring.service.js` with Backspace/NFC/modifier handling, per-second WPM series, keyStats, and 7 unit tests including the Neha reference case.
+9. **Batch Ingestion (B, Stage 3.3-3.4):** Built `createTracker(text)` (size/key validation, seq reordering, duplicate rejection, `seqGaps`, `flushPending`) and `createSocketRateLimiter` (10 batches/s) with 5 unit tests.
