@@ -1,7 +1,7 @@
 Last updated: 2026-12-09 Author: Aditya Khandelwal (D)
-Done (task IDs): 1.1, 1.2, 1.3, 1.4, 1.6 (1.5 code merged, PARTIAL pending live MONGO_URI)
-In progress (branch, files, what is left): Stage 1 complete except live MongoDB run of 1.5 (`npm run seed` twice once `server/.env` has `MONGO_URI`)
-Next task (exact, with task ID): 9.1 (Texts API + text.service getRandomText/getTopRun) — or verify 1.5 against MongoDB Atlas first
+Done (task IDs): 1.1, 1.2, 1.3, 1.4, 1.6, 9.1 (1.5 code merged, PARTIAL pending MongoDB connectivity)
+In progress (branch, files, what is left): Moving to Stage 9.2 (`stats.service.applyRace()`)
+Next task (exact, with task ID): 9.2 stats.service.applyRace() (users.stats, personalbests, texts.topRun, keystats $inc, skip guests)
 Gotchas / decisions made:
 - `verifyToken(token)` is exported from both `server/src/middlewares/auth.middleware.js` and `server/src/services/auth.service.js`, returning `{ userId, name, role, isGuest }`.
 - `createServer()` in `server/src/server.js` returns `{ app, httpServer, io }` ready for A to attach socket handlers.

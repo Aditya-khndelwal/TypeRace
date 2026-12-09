@@ -1,5 +1,5 @@
 # STATUS (AI refreshes this from a repo audit at every session start)
-Last audit: 2026-12-09 15:56 IST by D Overall: 18/59 tasks (2 partial)
+Last audit: 2026-12-09 15:58 IST by D Overall: 19/59 tasks (2 partial)
 
 | Stage | Owner | Task | Status (TODO/PARTIAL/DONE/BLOCKED) | Evidence / branch / note |
 |-------|-------|------|-------------------------------------|--------------------------|
@@ -49,7 +49,7 @@ Last audit: 2026-12-09 15:56 IST by D Overall: 18/59 tasks (2 partial)
 | 8 | B | 8.4 | TODO | Depends on 1.4, 8.3 |
 | 8 | B | 8.5 | TODO | Depends on Stage 2, 6, 8.1 |
 | 8 | B | 8.6 | TODO | Depends on Stage 2, 6 |
-| 9 | D | 9.1 | TODO | Depends on Stage 1 |
+| 9 | D | 9.1 | DONE | stage-9/texts merged to main; texts.test.js (3/3) + lint pass |
 | 9 | D | 9.2 | TODO | Depends on Stage 1, 6.6 hook |
 | 9 | D | 9.3 | TODO | Depends on 9.1, 9.2 |
 | 9 | D | 9.4 | TODO | Depends on 9.2 |
