@@ -1,0 +1,40 @@
+config:
+  target: "http://localhost:5000"
+  phases:
+    - duration: 30
+      arrivalCount: 50
+      name: "50 concurrent racers across 7 rooms"
+  engines:
+    socketio-v3:
+      transports:
+        - websocket
+  ensure:
+    p95: 150
+    maxErrorRate: 1
+
+scenarios:
+  - name: "Quick race 200ms keystroke batching"
+    engine: socketio-v3
+    flow:
+      - emit:
+          channel: "time:ping"
+          data:
+            t0: "{{ $timestamp }}"
+      - emit:
+          channel: "room:quick"
+          data:
+            mode: "QUOTE"
+      - think: 5
+      - loop:
+          - emit:
+              channel: "race:keys"
+              data:
+                raceId: "loadtest-race"
+                seq: "{{ $loopCount }}"
+                keys:
+                  - { k: "t", t: 200 }
+                  - { k: "e", t: 380 }
+                  - { k: "s", t: 540 }
+                  - { k: "t", t: 710 }
+          - think: 0.2
+        count: 25

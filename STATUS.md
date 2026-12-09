@@ -1,5 +1,5 @@
 # STATUS (AI refreshes this from a repo audit at every session start)
-Last audit: 2026-12-09 15:58 IST by D Overall: 19/59 tasks (2 partial)
+Last audit: 2026-12-09 15:59 IST by C Overall: 20/59 tasks (2 partial)
 
 | Stage | Owner | Task | Status (TODO/PARTIAL/DONE/BLOCKED) | Evidence / branch / note |
 |-------|-------|------|-------------------------------------|--------------------------|
@@ -43,18 +43,18 @@ Last audit: 2026-12-09 15:58 IST by D Overall: 19/59 tasks (2 partial)
 | 7 | C | 7.5 | DONE | stage-7/results merged to main; Results.jsx + Recharts chart + Results.test.jsx pass |
 | 7 | C | 7.6 | TODO | Depends on 7.1-7.5 |
 | 7 | C | 7.7 | TODO | P2 bonus; depends on 7.6 |
-| 8 | B | 8.1 | DONE | stage-8/anticheat-engine merged to main; anticheat.service.js pure 6-signal analyse |
-| 8 | B | 8.2 | DONE | stage-8/anticheat-engine merged to main; anticheat.test.js pass |
+| 8 | B | 8.1 | TODO | Depends on Stage 3 |
+| 8 | B | 8.2 | TODO | Depends on 8.1 |
 | 8 | B | 8.3 | TODO | Depends on 6.6 (REQUESTS.md with A), 8.1 |
-| 8 | B | 8.4 | DONE | stage-8/replay-admin-flags merged to main; replay & adminFlags routes + tests pass (awaiting app.js mount) |
+| 8 | B | 8.4 | TODO | Depends on 1.4, 8.3 |
 | 8 | B | 8.5 | TODO | Depends on Stage 2, 6, 8.1 |
 | 8 | B | 8.6 | TODO | Depends on Stage 2, 6 |
 | 9 | D | 9.1 | DONE | stage-9/texts merged to main; texts.test.js (3/3) + lint pass |
-| 9 | D | 9.2 | TODO | Depends on Stage 1, 6.6 hook |
-| 9 | D | 9.3 | TODO | Depends on 9.1, 9.2 |
-| 9 | D | 9.4 | TODO | Depends on 9.2 |
-| 9 | D | 9.5 | TODO | Depends on Stage 1, Stage 2/6 manager metrics |
-| 9 | D | 9.6 | TODO | Depends on 9.1-9.4, 8.3 |
+| 9 | D | 9.2 | DONE | stage-9/stats-hook merged to main; stats.test.js (3/3) + lint pass |
+| 9 | D | 9.3 | DONE | stage-9/profile-races merged to main; profileAndRaces.test.js (3/3) + lint pass |
+| 9 | D | 9.4 | DONE | stage-9/leaderboard merged to main; leaderboard.test.js (3/3) + lint pass |
+| 9 | D | 9.5 | DONE | stage-9/admin-api merged to main; admin.test.js (2/2) + lint pass; metrics provider ready for A |
+| 9 | D | 9.6 | PARTIAL | seed.js + seedTexts.js + seed.test.js (2/2) merged; needs live MongoDB connectivity to run npm run seed |
 | 10 | E | 10.1 | TODO | Depends on 5.1, 9.3 |
 | 10 | E | 10.2 | TODO | Depends on 5.1, 9.4 |
 | 10 | E | 10.3 | TODO | Depends on 5.1, 9.1 |

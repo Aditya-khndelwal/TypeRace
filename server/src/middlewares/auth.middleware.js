@@ -17,6 +17,19 @@ export async function requireAuth(req, _res, next) {
   }
 }
 
+export async function optionalAuth(req, _res, next) {
+  try {
+    const authHeader = req.headers.authorization || '';
+    if (authHeader.startsWith('Bearer ')) {
+      const token = authHeader.slice(7).trim();
+      req.user = await verifyToken(token);
+    }
+  } catch {
+    req.user = undefined;
+  }
+  next();
+}
+
 export function requireRole(...roles) {
   return (req, _res, next) => {
     if (!req.user) {
