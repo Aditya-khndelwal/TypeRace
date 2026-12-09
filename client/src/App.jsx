@@ -1,13 +1,56 @@
-import { API_URL } from './api/config.js';
+import React from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
+import Layout from './components/Layout.jsx';
+import Home from './pages/Home.jsx';
+import Login from './pages/Login.jsx';
+import Register from './pages/Register.jsx';
+import CreateRoom from './pages/CreateRoom.jsx';
+import Practice from './pages/Practice.jsx';
+import RaceRoom from './pages/RaceRoom.jsx';
+import RaceTypingLab from './pages/RaceTypingLab.jsx';
+import { useAuthStore } from './store/authStore.js';
+
+function RaceRoomWrapper() {
+  const { roomId } = useParams();
+  const navigate = useNavigate();
+  const { token, user } = useAuthStore();
+
+  if (!token || !user) {
+    return <Navigate to="/login" replace state={{ from: `/race/${roomId}` }} />;
+  }
+
+  return (
+    <RaceRoom
+      roomId={roomId}
+      token={token}
+      currentUser={user}
+      onLeaveRoom={() => navigate('/')}
+      onSignUpClick={() => navigate('/register')}
+    />
+  );
+}
+
+export function AppRoutes() {
+  return (
+    <Layout>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/practice" element={<Practice />} />
+        <Route path="/create-room" element={<CreateRoom />} />
+        <Route path="/race/:roomId" element={<RaceRoomWrapper />} />
+        <Route path="/typing-lab" element={<RaceTypingLab />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Layout>
+  );
+}
 
 export default function App() {
   return (
-    <main className="min-h-screen bg-background text-correct flex items-center justify-center p-6">
-      <section className="max-w-md w-full rounded-xl bg-surface p-6 border border-pending/20 space-y-2">
-        <h1 className="text-2xl font-bold text-accent">TypeRace</h1>
-        <p className="text-sm text-pending">Multiplayer Typing Arena scaffold ready.</p>
-        <p className="text-xs font-mono text-pending">API: {API_URL}</p>
-      </section>
-    </main>
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
   );
 }
