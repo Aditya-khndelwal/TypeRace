@@ -16,3 +16,4 @@
 12. **useTyping Hook (C, Stage 4.2):** Implemented `useTyping.js` with error-stop mode, Backspace, IME composition safety, and `performance.now()` timestamps, verified with 2 unit tests.
 13. **Integrity Capture (C, Stage 4.3):** Added paste blocking and `paste`/`blur`/`focus` integrity event reporting to `useTyping.js` for `race:meta`, verified with unit tests.
 14. **Keystroke Batcher (C, Stage 4.4):** Built `createKeystrokeBatcher` and `useKeystrokeBatcher` emitting `{seq, keys[]}` every 200 ms (max 60 keys, flush on finish), verified with fake-timer unit tests.
+15. **Live Readout & TypingLab (C, Stage 4.5):** Added display-only `computeLocalReadout` and `RaceTypingLab.jsx` with `TypingLab` tests + `REQUESTS.md` route mount request for E.

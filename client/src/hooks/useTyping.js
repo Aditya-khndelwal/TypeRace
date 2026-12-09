@@ -321,4 +321,26 @@ export function useTyping(text = '', options = {}) {
   };
 }
 
+/**
+ * Display-only local WPM and accuracy readout.
+ * Never sent to the server as an authoritative score.
+ */
+export function computeLocalReadout({
+  cursorIndex = 0,
+  correctKeystrokes = 0,
+  totalKeystrokes = 0,
+  uncorrectedErrors = 0,
+  elapsedMs = 0,
+}) {
+  const minutes = elapsedMs > 0 ? elapsedMs / 60000 : 0;
+  const grossWpm = minutes > 0 ? cursorIndex / 5 / minutes : 0;
+  const netWpm = minutes > 0 ? Math.max(0, grossWpm - uncorrectedErrors / minutes) : 0;
+  const accuracy = totalKeystrokes > 0 ? (correctKeystrokes / totalKeystrokes) * 100 : 100;
+
+  return {
+    wpm: Math.round(netWpm),
+    accuracy: Math.round(accuracy * 10) / 10,
+  };
+}
+
 export default useTyping;
