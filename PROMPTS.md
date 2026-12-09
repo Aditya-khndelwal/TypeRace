@@ -9,3 +9,4 @@
 5. **Authentication (D, Stage 1.4):** Built `/auth/register`, `/auth/login`, `/auth/guest`, `/auth/me`, `requireAuth`/`requireRole`/`requireRacer`, banned-user rejection, and `verifyToken` for sockets.
 6. **Seed Skeleton (D, Stage 1.5):** Added idempotent `server/scripts/seed.js` creating `admin@demo.com`, `racer@demo.com`, and 10 starter texts across all 4 modes.
 7. **Client Scaffold (D, Stage 1.6):** Configured Tailwind with the 6 Section 5 color tokens, folder layout (`components/`, `hooks/`, `pages/`, `api/`, `store/`), and env-based API config.
+8. **Scoring Engine (B, Stage 3.1-3.2):** Implemented pure `computeResult(text, keys)` in `scoring.service.js` with Backspace/NFC/modifier handling, per-second WPM series, keyStats, and 7 unit tests including the Neha reference case.
