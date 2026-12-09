@@ -118,4 +118,17 @@ export function registerRoomHandlers(io, socket, { manager }) {
       handleRoomError(socket, ack, err);
     }
   });
+
+  socket.on('room:leave', async (_payload, ack) => {
+    try {
+      await leavePreviousSocketRoom();
+      sendAck(ack, { ok: true });
+    } catch (err) {
+      handleRoomError(socket, ack, err);
+    }
+  });
+
+  socket.on('disconnect', async () => {
+    await leavePreviousSocketRoom();
+  });
 }
