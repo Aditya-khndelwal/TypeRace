@@ -1,5 +1,6 @@
 import { verifyToken } from '../middlewares/auth.middleware.js';
 import { roomManager } from '../services/room.manager.js';
+import { registerTimeHandlers } from './time.handlers.js';
 
 /**
  * Extracts raw JWT or guest token from Socket.io handshake.
@@ -59,8 +60,8 @@ export function attachRealtime(io, { manager = roomManager, verifyTokenFn = veri
   io.use(createSocketAuthMiddleware({ verifyTokenFn }));
 
   io.on('connection', (socket) => {
-    // Handlers for clock sync (2.2), matchmaking (2.4), and disconnect (2.6) bind here.
     socket.data.manager = manager;
+    registerTimeHandlers(socket);
   });
 
   return io;
