@@ -4,6 +4,31 @@ A real-time multiplayer typing arena where up to 8 racers compete on the same pa
 
 ---
 
+## Team
+
+| Person | Stages | GitHub |
+| --- | --- | --- |
+| A · Abhay Verma | 2, 6 | [abv-v5](https://github.com/abv-v5) |
+| B · abhishek14957 | 3, 8 | [abhishek14957](https://github.com/abhishek14957) |
+| C · adityaanand25 | 4, 7 | [adityaanand25](https://github.com/adityaanand25) |
+| D · Aditya Khandelwal | 1, 9 | [Aditya-khndelwal](https://github.com/Aditya-khndelwal) |
+| E · Pages, admin and delivery | 5, 10 | [lrklep](https://github.com/lrklep) |
+
+## Links
+
+- [Source repository](https://github.com/Aditya-khndelwal/TypeRace)
+- [Architecture](docs/ARCHITECTURE.md), [REST collection](postman/TypeRace.postman_collection.json) and [Socket.io events](docs/SOCKET_EVENTS.md)
+- [Deployment and smoke checks](docs/DEPLOYMENT.md), [demo script](docs/DEMO_SCRIPT.md) and [submission checklist](docs/SUBMISSION_CHECKLIST.md)
+
+The hosted frontend, API and recorded demo links are pending.
+
+## Features
+
+- Public Quick Race and invite-only rooms for up to eight racers, with a server-synced countdown and live progress
+- Server-verified typing results, four text modes, solo practice, and replays from stored keystroke events
+- Daily, weekly and all-time leaderboards, racer profiles, speed and accuracy trends, and a personal key heatmap
+- Community text submissions with admin approval and flag review with replay playback
+
 ## Core Architecture & Security Rule
 - **Never trust client WPM or progress:** The client streams raw keystroke batches (`race:keys`) every 200 ms. The server (`batch.service.js`, `scoring.service.js`, `anticheat.service.js`) rebuilds the typed text, computes gross/net WPM and accuracy, and runs plausibility checks.
 - **Clock-offset sync:** Clients run 5 `time:ping` / `time:pong` probes (`offset = serverNow - (t0 + rtt / 2)`), keeping the median offset so countdowns (`startAt - offset`) are accurate even if the client clock is skewed.
@@ -19,35 +44,32 @@ A real-time multiplayer typing arena where up to 8 racers compete on the same pa
 
 ## Quick Start
 
-### 1. Environment Setup
-Copy `server/.env.example` to `server/.env` and `client/.env.example` to `client/.env`:
-```bash
-cp server/.env.example server/.env
-cp client/.env.example client/.env
-```
-Configure `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `JWT_SECRET` in `server/.env`, then run `server/supabase/schema.sql` in the Supabase SQL Editor.
+Install Node.js 22 and create a Supabase project. Run [server/supabase/schema.sql](server/supabase/schema.sql) in the project's SQL Editor. Then run these PowerShell commands from the repository root.
 
-### 2. Install & Seed
-```bash
-cd server && npm install && npm run seed
-cd ../client && npm install
+```powershell
+Copy-Item server/.env.example server/.env
+Copy-Item client/.env.example client/.env
+npm ci
+npm ci --prefix server
+npm ci --prefix client
 ```
 
-### 3. Run Development Servers
-```bash
-# Terminal 1 (Server on :5000)
-cd server && npm run dev
+Set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and a generated `JWT_SECRET` in `server/.env`. Keep the service role key on the backend, outside version control. For a separate demo database:
 
-# Terminal 2 (Client on :5173)
-cd client && npm run dev
+```powershell
+npm run seed
+npm run dev
 ```
 
-### Demo Credentials (from `npm run seed`)
+Open [the app](http://localhost:5173) and [the API health endpoint](http://localhost:5000/api/v1/health). Use another browser profile for the second racer.
+
+## Demo Credentials (from `npm run seed`)
 | Role | Email | Password |
 |---|---|---|
 | Admin | `admin@demo.com` | `Admin@123` |
 | Racer | `racer@demo.com` | `Racer@123` |
 | Guest | Use "Play as Guest" on `/login` | — |
+| Racer (demo walkthrough) | `neha@example.com` | `Racer@123` |
 
 ---
 
@@ -67,33 +89,22 @@ Flagged results are saved for audit, shown to the racer, and **excluded from lea
 
 ---
 
-## Socket.io Events
-| Direction | Event | Payload / Purpose |
-|---|---|---|
-| `C -> S` | `time:ping` | `{ t0 }` -> server replies `time:pong { t0, serverNow }` |
-| `C -> S` | `room:quick` | `{ mode }` join/create public room (starts at 10 s; lone racer gets ghost) |
-| `C -> S` | `room:join` | `{ code }` join or rejoin private/active room (15 s disconnect grace) |
-| `C -> S` | `room:start` / `room:kick` / `room:settings` / `room:leave` | Host controls & room exit |
-| `S -> C` | `room:state` | `{ code, racers[], status, startAt, textId, hostId, mode, maxPlayers }` |
-| `S -> C` | `race:start` | `{ raceId, text, startAt }` emitted ~400 ms before `startAt` |
-| `C -> S` | `race:keys` | `{ raceId, seq, keys: [{ k, t }] }` (max 60 keys/batch, 10 batches/s) |
-| `C -> S` | `race:meta` | `{ raceId, type: 'blur' \| 'focus' \| 'paste', t }` |
-| `S -> C` | `race:progress` | `[{ userId, pos, wpm, done }]` at 10 Hz for changed racers |
-| `S -> C` | `race:result` | `{ place, netWpm, acc, timeMs, flagged, reasons[], verified, series[], results[] }` |
+## Verification
 
----
+From the repository root:
 
-## Verification, Load Test & Cheatbot
-```bash
-# Server lint & tests
-cd server && npm run lint && npm test
-
-# Client lint, tests & production build
-cd client && npm run lint && npm test -- --run && npm run build
-
-# 400 WPM Anti-Cheat Demo Bot
-node server/scripts/cheatbot.js
-
-# Artillery Load Test (50 racers / 7 rooms)
-npx artillery run loadtest/race.yml
+```powershell
+npm run lint
+npm test
+npm run build
 ```
+
+Run the existing demo bot and load scenario on the isolated seeded environment described in the [demo script](docs/DEMO_SCRIPT.md) and [load-test guide](loadtest/README.md).
+
+## Known limitations
+
+- Personal practice ghosts use the racer’s best eligible run among the latest 50 races for the selected text. The API does not expose the stored all-time personal best by text yet.
+- Home’s live racer counter and admin’s live metrics depend on backend integration. The app shows unavailable counts until the endpoints supply live data.
+- Quick Race currently falls back to Quotes until the race page uses the mode selected on Home.
+- Rooms live in one backend process. A server restart clears active races.
+- The current practice endpoint verifies the score without persisting the run or updating personal bests.
