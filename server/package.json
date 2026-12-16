@@ -22,7 +22,6 @@
     "jsonwebtoken": "^9.0.2",
     "node-cron": "^3.0.3",
     "socket.io": "^4.8.1",
-    "typerace-monorepo": "file:..",
     "zod": "^3.24.2"
   },
   "devDependencies": {
