@@ -1,5 +1,6 @@
 import cron from 'node-cron';
 import { getSupabase } from '../config/db.js';
+import { appCache } from './cache.service.js';
 import { TEXT_MODES } from './text.service.js';
 
 export const LEADERBOARD_PERIODS = ['daily', 'weekly', 'alltime'];
@@ -92,6 +93,11 @@ export async function getLeaderboard({
   const safePage = Math.max(1, Number.parseInt(page, 10) || 1);
   const safeLimit = Math.min(100, Math.max(1, Number.parseInt(limit, 10) || 20));
   const searchLower = typeof search === 'string' ? search.trim().toLowerCase() : '';
+  const cacheKey = `lb:${safePeriod}:${safeMode || 'ALL'}:${safePage}:${safeLimit}:${searchLower}:${viewerUserId || 'anon'}`;
+  const cached = appCache.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
 
   const supabase = getSupabase();
   const since = getPeriodStartDate(safePeriod);
@@ -131,7 +137,7 @@ export async function getLeaderboard({
   const start = (safePage - 1) * safeLimit;
   const items = filtered.slice(start, start + safeLimit);
 
-  return {
+  const payload = {
     items,
     page: safePage,
     limit: safeLimit,
@@ -141,6 +147,8 @@ export async function getLeaderboard({
     mode: safeMode || 'ALL',
     myRank,
   };
+  appCache.set(cacheKey, payload, 15000);
+  return payload;
 }
 
 export async function runDailyMaintenance() {

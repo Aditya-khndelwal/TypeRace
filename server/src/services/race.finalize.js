@@ -6,6 +6,7 @@ import {
   computeKeystrokeChecksum,
 } from './anticheat.service.js';
 import { applyRace } from './stats.service.js';
+import { appCache } from './cache.service.js';
 import { DEFAULT_FLUSH_TIMEOUT_MS } from './batch.service.js';
 
 function compareEntries(a, b) {
@@ -202,5 +203,6 @@ export async function finalizeRace(room, race, deps = {}) {
     });
   }
 
+  appCache.invalidatePrefix('lb:');
   return { raceDoc, results };
 }
