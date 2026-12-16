@@ -1,7 +1,7 @@
 import http from 'node:http';
 import { Server as SocketIOServer } from 'socket.io';
 import app from './app.js';
-import { env } from './config/env.js';
+import { corsOriginCheck, env } from './config/env.js';
 import { connectDB } from './config/db.js';
 import { startLeaderboardCron } from './services/leaderboard.service.js';
 import { attachRealtime } from './realtime/index.js';
@@ -10,7 +10,7 @@ export function createServer({ realtime = env.nodeEnv !== 'test' } = {}) {
   const httpServer = http.createServer(app);
   const io = new SocketIOServer(httpServer, {
     cors: {
-      origin: env.clientUrl,
+      origin: corsOriginCheck,
       credentials: true,
     },
   });

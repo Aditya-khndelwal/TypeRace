@@ -28,3 +28,21 @@ export const env = {
   maxRoomSize: Number(process.env.MAX_ROOM_SIZE) || 8,
   speedCeilingWpm: Number(process.env.SPEED_CEILING_WPM) || 220,
 };
+
+const configuredOrigins = env.clientUrl
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+export function corsOriginCheck(origin, callback) {
+  if (!origin) {
+    return callback(null, true);
+  }
+  if (configuredOrigins.includes(origin)) {
+    return callback(null, true);
+  }
+  if (env.nodeEnv !== 'production' && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)) {
+    return callback(null, true);
+  }
+  return callback(new Error(`Origin ${origin} not allowed by CORS`));
+}
