@@ -22,6 +22,7 @@ export function useRace(socket) {
   const [text, setText] = useState('');
   const [result, setResult] = useState(null);
   const [results, setResults] = useState([]);
+  const [tournament, setTournament] = useState(null);
   const [error, setError] = useState(null);
 
   const raceIdRef = useRef(null);
@@ -59,6 +60,7 @@ export function useRace(socket) {
       if (payload.hostId !== undefined) setHostId(payload.hostId);
       if (payload.mode !== undefined) setMode(payload.mode);
       if (payload.maxPlayers !== undefined) setMaxPlayers(payload.maxPlayers);
+      if (payload.tournament !== undefined) setTournament(payload.tournament);
     };
 
     const onRaceStart = (payload) => {
@@ -102,6 +104,9 @@ export function useRace(socket) {
     const onRaceResult = (payload) => {
       if (!payload) return;
       setResult(payload);
+      if (payload.tournament !== undefined) {
+        setTournament(payload.tournament);
+      }
       if (Array.isArray(payload.results)) {
         setResults(payload.results);
       } else {
@@ -206,6 +211,7 @@ export function useRace(socket) {
     text,
     result,
     results,
+    tournament,
     error,
     offset,
     rtt,

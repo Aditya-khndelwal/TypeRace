@@ -3,6 +3,7 @@ import { getRandomText, getTopRun } from '../services/text.service.js';
 import { createSocketRateLimiter, createTracker } from '../services/batch.service.js';
 import { decompressKeystrokes } from '../services/anticheat.service.js';
 import { finalizeRace } from '../services/race.finalize.js';
+import { applyTournamentRound, createTournamentState } from '../services/tournament.service.js';
 import { serializeRoomState, VALID_MODES } from '../services/room.manager.js';
 
 const FALLBACK_TEXT =
@@ -186,6 +187,18 @@ export function createRaceLifecycle({ io, manager, options = {} }) {
       console.error('finalizeRace error:', err);
     }
 
+    let tournamentSnapshot = null;
+    if (room.tournament?.enabled) {
+      applyTournamentRound(room.tournament, finalized.results);
+      tournamentSnapshot = {
+        enabled: true,
+        totalRounds: room.tournament.totalRounds,
+        currentRound: room.tournament.currentRound,
+        standings: room.tournament.standings,
+        champion: room.tournament.champion,
+      };
+    }
+
     const resultMap = new Map(finalized.results.map((r) => [r.userId, r]));
     for (const racer of room.racers) {
       if (racer.isGhost || !racer.socketId) continue;
@@ -193,6 +206,7 @@ export function createRaceLifecycle({ io, manager, options = {} }) {
       io.to(racer.socketId).emit('race:result', {
         ...own,
         results: finalized.results,
+        ...(tournamentSnapshot ? { tournament: tournamentSnapshot } : {}),
       });
     }
 
@@ -207,6 +221,12 @@ export function createRaceLifecycle({ io, manager, options = {} }) {
       activeRoom.textId = null;
       activeRoom.currentRaceId = null;
       activeRoom.race = null;
+      if (
+        activeRoom.tournament?.enabled &&
+        activeRoom.tournament.currentRound >= activeRoom.tournament.totalRounds
+      ) {
+        activeRoom.tournament = createTournamentState(activeRoom.tournament.totalRounds);
+      }
       activeRoom.racers = activeRoom.racers.filter((r) => !r.isGhost && r.connected);
 
       if (activeRoom.racers.length === 0) {
@@ -566,6 +586,10 @@ export function createRaceLifecycle({ io, manager, options = {} }) {
           return;
         }
         room.maxPlayers = nextMax;
+      }
+
+      if (payload.tournament !== undefined) {
+        room.tournament = payload.tournament ? createTournamentState(3) : null;
       }
 
       broadcastState(room);

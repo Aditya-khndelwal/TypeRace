@@ -59,7 +59,7 @@ function selectLongestPresentHost(racers) {
  */
 export function serializeRoomState(room) {
   if (!room) return null;
-  return {
+  const serialized = {
     code: room.code,
     type: room.type,
     mode: room.mode,
@@ -82,6 +82,16 @@ export function serializeRoomState(room) {
       return base;
     }),
   };
+  if (room.tournament) {
+    serialized.tournament = {
+      enabled: Boolean(room.tournament.enabled),
+      totalRounds: room.tournament.totalRounds,
+      currentRound: room.tournament.currentRound,
+      standings: room.tournament.standings || [],
+      champion: room.tournament.champion || null,
+    };
+  }
+  return serialized;
 }
 
 /**
@@ -143,6 +153,7 @@ export function createRoomManager({ maxRoomSize = env.maxRoomSize } = {}) {
       racers: [],
       timers: {},
       race: null,
+      tournament: null,
       createdAt: now,
     };
 

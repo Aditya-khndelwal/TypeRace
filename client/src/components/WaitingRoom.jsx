@@ -13,9 +13,11 @@ export default function WaitingRoom({
   currentUserId = null,
   mode = 'QUOTE',
   maxPlayers = 8,
+  tournament = null,
   onStart,
   onKick,
   onChangeMode,
+  onToggleTournament,
   onLeave,
 }) {
   const [copied, setCopied] = useState(false);
@@ -135,13 +137,30 @@ export default function WaitingRoom({
             </select>
           </label>
 
-          <button
-            type="button"
-            onClick={onStart}
-            className="rounded-lg bg-accent px-5 py-2 text-sm font-bold text-background hover:opacity-90 transition"
-          >
-            Start Race
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {onToggleTournament && (
+              <button
+                type="button"
+                onClick={() => onToggleTournament(!tournament?.enabled)}
+                className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                  tournament?.enabled
+                    ? 'border-accent bg-accent/15 text-accent'
+                    : 'border-pending/30 text-pending hover:text-correct'
+                }`}
+              >
+                {tournament?.enabled
+                  ? `Tournament (${tournament.currentRound || 0}/${tournament.totalRounds})`
+                  : '3-Round Tournament: Off'}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onStart}
+              className="rounded-lg bg-accent px-5 py-2 text-sm font-bold text-background hover:opacity-90 transition"
+            >
+              Start Race
+            </button>
+          </div>
         </div>
       )}
     </section>

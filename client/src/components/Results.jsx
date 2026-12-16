@@ -27,6 +27,7 @@ function formatPlace(row) {
 export default function Results({
   result = null,
   results = [],
+  tournament = null,
   isGuest = false,
   isPersonalBest = false,
   nextRaceInSec = null,
@@ -147,6 +148,37 @@ export default function Results({
           </div>
         )}
       </div>
+
+      {tournament?.enabled && Array.isArray(tournament.standings) && tournament.standings.length > 0 && (
+        <div
+          data-testid="tournament-standings"
+          className="rounded-xl bg-surface border border-accent/40 p-4 space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-accent">
+              Tournament Standings · Round {tournament.currentRound}/{tournament.totalRounds}
+            </h3>
+            {tournament.champion && (
+              <span className="rounded-full bg-accent/20 px-3 py-0.5 text-xs font-bold text-accent">
+                🏆 Champion: {tournament.champion.name} ({tournament.champion.points} pts)
+              </span>
+            )}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-mono">
+            {tournament.standings.slice(0, 3).map((s) => (
+              <div
+                key={s.userId}
+                className="flex items-center justify-between rounded-lg bg-background/70 border border-pending/20 px-3 py-2"
+              >
+                <span className="text-correct">
+                  #{s.rank} {s.name}
+                </span>
+                <span className="font-bold text-accent">{s.points} pts</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {series.length > 0 && (
         <div

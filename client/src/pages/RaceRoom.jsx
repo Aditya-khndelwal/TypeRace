@@ -265,9 +265,11 @@ export default function RaceRoom({
             currentUserId={currentUserId}
             mode={race.mode}
             maxPlayers={race.maxPlayers}
+            tournament={race.tournament}
             onStart={race.startRace}
             onKick={race.kickRacer}
             onChangeMode={(newMode) => race.updateSettings({ mode: newMode })}
+            onToggleTournament={(enabled) => race.updateSettings({ tournament: enabled })}
             onLeave={handleLeave}
           />
         )}
@@ -337,6 +339,7 @@ export default function RaceRoom({
           <Results
             result={race.result}
             results={race.results}
+            tournament={race.tournament}
             isGuest={isGuest}
             nextRaceInSec={nextRaceInSec}
             onSignUpClick={onSignUpClick}
