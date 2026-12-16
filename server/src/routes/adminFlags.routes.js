@@ -4,6 +4,7 @@ import { getSupabase, isValidUuid } from '../config/db.js';
 import { requireAuth, requireRole } from '../middlewares/auth.middleware.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { ApiError } from '../utils/ApiError.js';
+import { appCache } from '../services/cache.service.js';
 import { mapFlag, parseSortParam } from '../utils/dbHelpers.js';
 
 const router = Router();
@@ -75,6 +76,7 @@ router.get(
     });
 
     const total = count ?? items.length;
+    appCache.invalidatePrefix('lb:');
     res.status(200).json({
       success: true,
       data: {
@@ -136,6 +138,7 @@ router.patch(
       await supabase.from('users').update({ is_banned: true }).eq('id', flag.user_id);
     }
 
+    appCache.invalidatePrefix('lb:');
     res.status(200).json({
       success: true,
       data: mapFlag(updatedFlag),

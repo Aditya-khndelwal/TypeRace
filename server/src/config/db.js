@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { env } from './env.js';
+import { appCache } from '../services/cache.service.js';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -426,6 +427,7 @@ export async function disconnectDB() {
 }
 
 export async function resetTestDB() {
+  appCache.clear();
   const client = getSupabase();
   if (client.__isMemory) {
     client.reset();
