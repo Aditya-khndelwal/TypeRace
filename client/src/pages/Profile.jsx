@@ -9,8 +9,10 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import AchievementBadges from '../components/AchievementBadges.jsx';
 import KeyHeatmap from '../components/KeyHeatmap.jsx';
-import { extractErrorMessage, fetchUserStats, fetchWeakKeys } from '../api/client.js';
+import ReplayPlayer from '../components/ReplayPlayer.jsx';
+import { extractErrorMessage, fetchReplay, fetchUserStats, fetchWeakKeys } from '../api/client.js';
 import { useAuthStore } from '../store/authStore.js';
 
 export default function Profile() {
@@ -24,6 +26,8 @@ export default function Profile() {
   const [profile, setProfile] = useState(null);
   const [weakKeys, setWeakKeys] = useState([]);
   const [weakError, setWeakError] = useState('');
+  const [replay, setReplay] = useState(null);
+  const [replayLoading, setReplayLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -83,6 +87,19 @@ export default function Profile() {
 
   const { kpis = {}, trendSeries = [], recentRaces = [] } = profile;
 
+  const handleWatchReplay = async (raceId) => {
+    if (!profile?.user?.id) return;
+    setReplayLoading(true);
+    try {
+      const data = await fetchReplay(raceId, profile.user.id);
+      setReplay(data);
+    } catch {
+      setReplay(null);
+    } finally {
+      setReplayLoading(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -113,6 +130,8 @@ export default function Profile() {
           <div className="text-2xl font-bold text-correct mt-1">{kpis.avgAcc ?? 0}%</div>
         </div>
       </section>
+
+      <AchievementBadges kpis={kpis} />
 
       <section className="rounded-xl bg-surface border border-pending/20 p-5 space-y-3">
         <h2 className="text-base font-bold text-correct">WPM and Accuracy Trends</h2>
@@ -162,6 +181,7 @@ export default function Profile() {
                   <th className="px-4 py-2.5">Net WPM</th>
                   <th className="px-4 py-2.5">Accuracy</th>
                   <th className="px-4 py-2.5">Status</th>
+                  <th className="px-4 py-2.5">Replay</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-pending/15">
@@ -180,6 +200,18 @@ export default function Profile() {
                         <span className="text-correct">Verified</span>
                       )}
                     </td>
+                    <td className="px-4 py-2.5">
+                      {!r.dnf && (
+                        <button
+                          type="button"
+                          disabled={replayLoading}
+                          onClick={() => void handleWatchReplay(r.raceId)}
+                          className="rounded border border-pending/30 px-2 py-0.5 text-xs text-accent hover:border-accent"
+                        >
+                          Watch
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -187,6 +219,8 @@ export default function Profile() {
           </div>
         )}
       </section>
+
+      {replay && <ReplayPlayer replay={replay} onClose={() => setReplay(null)} />}
     </div>
   );
 }
