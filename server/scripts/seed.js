@@ -258,7 +258,12 @@ export async function seedFull({ raceCount = 160 } = {}) {
   }
 
   // Repair / ensure every active text's top_run has persisted keystrokes (fixes partial/legacy seeds)
-  for (const text of textDocs) {
+  const { data: allActiveTexts } = await supabase
+    .from('texts')
+    .select('id, body, top_run')
+    .eq('status', 'ACTIVE');
+
+  for (const text of allActiveTexts || []) {
     const topRun = text.top_run;
     if (!topRun?.raceId || !topRun?.userId) continue;
     const { data: existingKs } = await supabase
@@ -269,6 +274,12 @@ export async function seedFull({ raceCount = 160 } = {}) {
       .maybeSingle();
 
     if (!existingKs) {
+      const [{ data: raceExists }, { data: userExists }] = await Promise.all([
+        supabase.from('races').select('id').eq('id', String(topRun.raceId)).maybeSingle(),
+        supabase.from('users').select('id').eq('id', String(topRun.userId)).maybeSingle(),
+      ]);
+      if (!raceExists || !userExists) continue;
+
       const compressed = compressKeystrokes(
         buildDeterministicKeys(text.body, Number(topRun.wpm) || 70)
       );

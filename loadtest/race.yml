@@ -22,7 +22,7 @@ scenarios:
           json:
             nickname: "LoadRacer_{{ $randomNumber(1000, 9999) }}"
           capture:
-            - json: "$.data.accessToken"
+            - json: "$.data.token"
               as: "token"
       - emit:
           channel: "time:ping"
