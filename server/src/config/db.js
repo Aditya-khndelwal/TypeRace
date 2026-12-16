@@ -408,7 +408,9 @@ export async function connectDB() {
   if (!client.__isMemory) {
     const { error } = await client.from('users').select('id', { head: true, count: 'exact' });
     if (error) {
-      throw new Error(`Supabase connection failed: ${error.message}`);
+      const detail =
+        error.message || error.details || error.hint || error.code || JSON.stringify(error);
+      throw new Error(`Supabase connection failed: ${detail}`);
     }
   }
   connected = true;
