@@ -80,6 +80,19 @@ export function createRoomsRouter({
   );
 
   router.get(
+    '/metrics',
+    asyncHandler(async (_req, res) => {
+      const metrics = manager.getMetrics();
+      res.status(200).json({
+        success: true,
+        data: {
+          totalRacers: metrics.totalRacers,
+        },
+      });
+    })
+  );
+
+  router.get(
     '/:code',
     requireAuth,
     asyncHandler(async (req, res) => {

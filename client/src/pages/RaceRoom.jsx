@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Countdown from '../components/Countdown.jsx';
 import Results from '../components/Results.jsx';
 import Track from '../components/Track.jsx';
@@ -12,6 +13,7 @@ import { getSocket } from '../socket.js';
 import { playKeypressClick } from '../themes.js';
 
 const NEXT_RACE_SECONDS = 8;
+const RACE_MODES = ['QUOTE', 'CODE', 'HINGLISH', 'NUMBERS'];
 
 /**
  * Full multiplayer race room page (/race/:roomId).
@@ -25,6 +27,7 @@ export default function RaceRoom({
   onLeaveRoom,
   onSignUpClick,
 }) {
+  const [searchParams] = useSearchParams();
   const socket = useMemo(
     () => injectedSocket || (token ? getSocket(token) : null),
     [injectedSocket, token]
@@ -39,16 +42,18 @@ export default function RaceRoom({
 
   const currentUserId = currentUser?.id || currentUser?._id || currentUser?.userId || null;
   const isGuest = Boolean(currentUser?.isGuest);
+  const requestedMode = searchParams.get('mode')?.trim().toUpperCase();
+  const quickMode = RACE_MODES.includes(requestedMode) ? requestedMode : 'QUOTE';
 
   // Join room or quick-race on mount / roomId change
   useEffect(() => {
     if (!socket) return;
     if (roomId === 'quick') {
-      race.joinQuick(race.mode || 'QUOTE');
+      race.joinQuick(quickMode);
     } else if (roomId) {
       race.joinRoom(roomId);
     }
-  }, [socket, roomId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [socket, roomId, quickMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleBatch = useCallback(
     (batch) => {

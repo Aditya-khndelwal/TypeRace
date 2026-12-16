@@ -386,13 +386,13 @@ export function isDbConnected() {
 
 export function getSupabase() {
   if (!activeClient) {
-    if (env.supabaseUrl && env.supabaseServiceKey) {
+    if (env.nodeEnv === 'test' && process.env.USE_LIVE_SUPABASE !== 'true') {
+      activeClient = createInMemorySupabase();
+      connected = true;
+    } else if (env.supabaseUrl && env.supabaseServiceKey) {
       activeClient = createClient(env.supabaseUrl, env.supabaseServiceKey, {
         auth: { persistSession: false, autoRefreshToken: false },
       });
-      connected = true;
-    } else if (env.nodeEnv === 'test') {
-      activeClient = createInMemorySupabase();
       connected = true;
     } else {
       throw new Error(

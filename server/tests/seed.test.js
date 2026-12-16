@@ -33,5 +33,19 @@ describe('Full seed script (Stage 9.6)', () => {
     const { count: flagCount2 } = await supabase.from('flags').select('id', { head: true, count: 'exact' }).eq('status', 'OPEN');
     expect(raceCount2).toBe(raceCount1);
     expect(flagCount2).toBe(2);
+
+    // Every text with a top_run must have matching keystrokes for ghost/replay
+    const { data: allTexts } = await supabase.from('texts').select('id, top_run').eq('status', 'ACTIVE');
+    for (const t of allTexts || []) {
+      if (t.top_run?.raceId && t.top_run?.userId) {
+        const { data: ks } = await supabase
+          .from('keystrokes')
+          .select('id')
+          .eq('race_id', t.top_run.raceId)
+          .eq('user_id', t.top_run.userId)
+          .maybeSingle();
+        expect(ks).toBeTruthy();
+      }
+    }
   });
 });

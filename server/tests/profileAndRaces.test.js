@@ -8,6 +8,7 @@ describe('User profile stats, weak-keys, and race lookup (Stage 9.3)', () => {
   let baseUrl;
   let token;
   let userId;
+  let textId;
   let raceId;
 
   beforeAll(async () => {
@@ -25,7 +26,7 @@ describe('User profile stats, weak-keys, and race lookup (Stage 9.3)', () => {
     await resetTestDB();
     const supabase = getSupabase();
     userId = generateUuid();
-    const textId = generateUuid();
+    textId = generateUuid();
     raceId = generateUuid();
 
     await supabase.from('users').insert({
@@ -55,6 +56,14 @@ describe('User profile stats, weak-keys, and race lookup (Stage 9.3)', () => {
       { user_id: userId, key: 'q', presses: 20, errors: 4 },
       { user_id: userId, key: 'e', presses: 50, errors: 1 },
     ]);
+    await supabase.from('personalbests').insert({
+      user_id: userId,
+      text_id: textId,
+      mode: 'QUOTE',
+      net_wpm: 75,
+      acc: 97,
+      race_id: raceId,
+    });
 
     token = signAccessToken({ _id: userId, username: 'neha', role: 'RACER' });
   });
@@ -88,5 +97,19 @@ describe('User profile stats, weak-keys, and race lookup (Stage 9.3)', () => {
     const body = await res.json();
     expect(body.data.id).toBe(raceId);
     expect(body.data.participants[0].username).toBe('neha');
+  });
+
+  it('GET /users/me/personal-bests/:textId returns stored PB or 404', async () => {
+    const res = await fetch(`${baseUrl}/api/v1/users/me/personal-bests/${textId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.data).toEqual({ raceId, userId, wpm: 75 });
+
+    const missing = await fetch(`${baseUrl}/api/v1/users/me/personal-bests/${generateUuid()}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(missing.status).toBe(404);
   });
 });

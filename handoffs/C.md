@@ -1,11 +1,14 @@
 Last updated: 2026-12-09 Author: adityaanand25 (C)
-Done (task IDs): 4.1, 4.2, 4.3, 4.4, 7.1, 7.2, 7.3, 7.4, 7.5, 7.7 (4.5 and 7.6 PARTIAL — components/pages/tests complete and merged, waiting on E to mount routes in App.jsx and A to ship Stage 2/6 live server)
-In progress (branch, files, what is left): none (Stages 4 and 7 complete on main)
-Next task (exact, with task ID): Integration smoke test once E mounts /typing-lab and /race/:roomId in App.jsx (REQUESTS.md) and A merges Stage 2/6.
+Done (task IDs): 4.1-4.5, 7.1-7.7. Addressed E's quick-race mode request on `stage-7/quick-route-mode`, merged to main in PR #2; `RaceRoom.test.jsx` covers valid, normalized, missing, and invalid mode query values. Live checks passed for CODE-mode solo matchmaking, two-player HINGLISH matchmaking, a verified Practice result, Text top-run ghost playback, and Tab+Enter restart.
+In progress (branch, files, what is left): No C-owned code changes in progress. Live E2E found a backend seed/replay mismatch, recorded as an OPEN D request; remaining server, load-test, and deployment work is owned by other teammates.
+Next task (exact, with task ID): Resume remaining live E2E after D repairs seeded top-run replay data and A/D close the metrics requests.
 Gotchas / decisions made:
-- Batcher `seq` is 0-indexed (`0, 1, 2...`) to match server `batch.service.js` (`createTracker`).
-- `useTyping` error-stop mode keeps cursorIndex frozen on wrong char and ignores further printable keys until `Backspace` clears the error, keeping client `keys` 100% aligned with `scoring.service.js`.
-- `Track.jsx` animates cars using Framer Motion `x` percentage transforms (`will-change-transform`) with zero layout thrashing.
-- `Results.jsx` renders Recharts `LineChart` for `series[]`, `verified`/`flagged` badges, PB confetti banner, next-race countdown, and guest sign-up prompt.
-Waiting on (other stage / REQUESTS.md item): E to mount `/typing-lab` and `/race/:roomId` in `client/src/App.jsx`; A's Stage 2/6 Socket.io server.
-Next prompt to paste: "Follow the MASTER BUILD PROMPT in the attached PDF. Start at Section 2 (Operating Protocol). Identify me from TEAM.md or ask me, audit the repo, show what is DONE and what is LEFT for all 10 stages, then verify Stage 4.5 and 7.6 end-to-end against E's router and A's live server."
+- Quick race mode comes from the `mode` query parameter; supported values are `QUOTE`, `CODE`, `HINGLISH`, and `NUMBERS`. Missing or invalid values default to `QUOTE`.
+- The Supabase seed succeeded twice (10 users and 62 active texts each); `JWT_SECRET` is still pending for production.
+- Practice verified successfully end-to-end: completed a run, confirmed the verified result, restarted with Tab+Enter, and loaded a seeded Text top-run ghost. The personal recent-run ghost was correctly empty for the selected text because no eligible racer run existed for that exact text.
+- Seeded quote replay audit: 14 of 15 `top_run` records returned `REPLAY_NOT_FOUND`; the remaining replay loaded. `seed.js` only persists replay keys periodically while selecting `top_run` from all races, and the existing-seed guard may prevent repair on rerun. D owns the requested fix.
+- The pasted server test run failed 22/75 tests. `getSupabase()` selects configured Supabase credentials before its test-mode memory adapter, so tests may be using the shared Supabase project and `resetTestDB()` cannot clear it. Stop rerunning server tests until D fixes test-mode precedence; inspect the project for test-created records before considering cleanup.
+- Live metrics are blocked by existing requests: A must add `GET /rooms/metrics`; A and D must wire the realtime metrics provider. Home currently requests the missing endpoint and Admin live counters have a response-shape gap.
+- Keep using Supabase HTTP API values in `SUPABASE_URL`; the session pooler URI is not consumed by this backend.
+Waiting on (other stage / REQUESTS.md item): A (`GET /rooms/metrics`); A + D (realtime provider); D (personal-bests endpoint, seeded replay data, and test DB isolation); B (authenticated load-test); E (deployment URLs and demo video).
+Next prompt to paste: "Have D fix test-mode Supabase isolation and the seeded replay issue; then rerun the server suite safely and continue the remaining E2E checks. Keep implementation changes within C-owned paths."

@@ -1,21 +1,29 @@
 config:
   target: "http://localhost:5000"
   phases:
-    - duration: 30
+    - duration: 20
       arrivalCount: 50
       name: "50 concurrent racers across 7 rooms"
   engines:
     socketio-v3:
       transports:
         - websocket
+      auth:
+        token: "{{ token }}"
   ensure:
     p95: 150
     maxErrorRate: 1
 
 scenarios:
-  - name: "Quick race 200ms keystroke batching"
-    engine: socketio-v3
+  - name: "Authenticated guest quick-race with 200ms keystroke batching"
     flow:
+      - post:
+          url: "/api/v1/auth/guest"
+          json:
+            nickname: "LoadRacer_{{ $randomNumber(1000, 9999) }}"
+          capture:
+            - json: "$.data.accessToken"
+              as: "token"
       - emit:
           channel: "time:ping"
           data:
@@ -24,17 +32,16 @@ scenarios:
           channel: "room:quick"
           data:
             mode: "QUOTE"
-      - think: 5
+      - think: 16
       - loop:
           - emit:
               channel: "race:keys"
               data:
-                raceId: "loadtest-race"
                 seq: "{{ $loopCount }}"
                 keys:
-                  - { k: "t", t: 200 }
-                  - { k: "e", t: 380 }
-                  - { k: "s", t: 540 }
-                  - { k: "t", t: 710 }
+                  - { k: "T", t: 250 }
+                  - { k: "h", t: 430 }
+                  - { k: "e", t: 610 }
+                  - { k: " ", t: 790 }
           - think: 0.2
-        count: 25
+        count: 20

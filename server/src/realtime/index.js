@@ -1,4 +1,5 @@
 import { verifyToken } from '../middlewares/auth.middleware.js';
+import { setRealtimeMetricsProvider } from '../config/metrics.js';
 import { roomManager } from '../services/room.manager.js';
 import { registerTimeHandlers } from './time.handlers.js';
 import { registerRoomHandlers } from './rooms.handlers.js';
@@ -64,6 +65,18 @@ export function attachRealtime(
 ) {
   io.use(createSocketAuthMiddleware({ verifyTokenFn }));
   const lifecycle = createRaceLifecycle({ io, manager, options: lifecycleOptions });
+
+  setRealtimeMetricsProvider(() => {
+    const m = manager.getMetrics();
+    return {
+      liveRooms: m.liveRooms,
+      activeRaces: m.activeRaces,
+      totalRacers: m.totalRacers,
+      activeSockets: io.engine?.clientsCount ?? io.sockets?.sockets?.size ?? 0,
+      avgLatencyMs: 0,
+      rooms: manager.listRooms(),
+    };
+  });
 
   io.on('connection', (socket) => {
     socket.data.manager = manager;

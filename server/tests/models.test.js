@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { getSupabase } from '../src/config/db.js';
+import { env } from '../src/config/env.js';
 
 describe('Supabase SQL schema and tables (Stage 1.3)', () => {
   const schemaPath = path.resolve(process.cwd(), 'supabase/schema.sql');
@@ -34,5 +36,11 @@ describe('Supabase SQL schema and tables (Stage 1.3)', () => {
   it('defines unique (race_id, user_id) and (user_id, key) constraints', () => {
     expect(sql).toContain('unique (race_id, user_id)');
     expect(sql).toContain('unique (user_id, key)');
+  });
+
+  it('uses in-memory Supabase adapter in NODE_ENV=test even when SUPABASE_URL is configured', () => {
+    expect(env.nodeEnv).toBe('test');
+    const client = getSupabase();
+    expect(client.__isMemory).toBe(true);
   });
 });
