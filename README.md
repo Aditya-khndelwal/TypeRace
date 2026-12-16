@@ -2,6 +2,9 @@
 
 A real-time multiplayer typing arena where up to 8 racers compete on the same paragraph with a server-synced countdown, live progress cars, server-verified WPM, ghost replays, and a 6-signal anti-cheat engine.
 
+- **Live Frontend (Vercel):** https://typerace-client-xi.vercel.app
+- **Live Backend (Render):** https://typerace-server-v68m.onrender.com
+
 ---
 
 ## Team
