@@ -244,12 +244,44 @@ export async function seedFull({ raceCount = 160 } = {}) {
 
     for (const [tid, topRun] of textTopMap.entries()) {
       await supabase.from('texts').update({ top_run: topRun }).eq('id', tid);
+      const localText = textDocs.find((t) => t.id === tid);
+      if (localText) {
+        localText.top_run = topRun;
+      }
     }
 
     if (keyAgg.size > 0) {
       await supabase
         .from('keystats')
         .upsert(Array.from(keyAgg.values()), { onConflict: 'user_id,key' });
+    }
+  }
+
+  // Repair / ensure every active text's top_run has persisted keystrokes (fixes partial/legacy seeds)
+  for (const text of textDocs) {
+    const topRun = text.top_run;
+    if (!topRun?.raceId || !topRun?.userId) continue;
+    const { data: existingKs } = await supabase
+      .from('keystrokes')
+      .select('id')
+      .eq('race_id', String(topRun.raceId))
+      .eq('user_id', String(topRun.userId))
+      .maybeSingle();
+
+    if (!existingKs) {
+      const compressed = compressKeystrokes(
+        buildDeterministicKeys(text.body, Number(topRun.wpm) || 70)
+      );
+      await supabase.from('keystrokes').upsert(
+        {
+          race_id: String(topRun.raceId),
+          user_id: String(topRun.userId),
+          keys: compressed,
+          checksum: computeKeystrokeChecksum(compressed),
+          is_personal_best: true,
+        },
+        { onConflict: 'race_id,user_id' }
+      );
     }
   }
 

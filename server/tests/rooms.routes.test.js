@@ -126,4 +126,12 @@ describe('Rooms REST routes (Stage 2.5)', () => {
     expect(body.data.mode).toBe('HINGLISH');
     expect(body.data.maxPlayers).toBe(5);
   });
+
+  it('GET /api/v1/rooms/metrics returns aggregate totalRacers', async () => {
+    const res = await fetch(`${baseUrl}/api/v1/rooms/metrics`);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.success).toBe(true);
+    expect(typeof body.data.totalRacers).toBe('number');
+  });
 });
