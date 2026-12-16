@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { fetchLiveRacers } from '../api/client.js';
+import ShortcutsModal from './ShortcutsModal.jsx';
 import { Toast } from '../layout/Feedback.jsx';
 import { useAuthStore } from '../store/authStore.js';
 
@@ -18,6 +19,24 @@ export default function Layout({ children }) {
 
   const [serverOnline, setServerOnline] = useState(true);
   const [liveRacers, setLiveRacers] = useState(0);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const tag = e.target?.tagName?.toLowerCase();
+      const inInput = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable;
+      if (e.key === 'Escape') {
+        setShortcutsOpen(false);
+        setMobileOpen(false);
+      } else if (e.key === '?' && !inInput) {
+        e.preventDefault();
+        setShortcutsOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const isLoggedIn = Boolean(token && user);
   const isGuest = Boolean(user?.isGuest);
@@ -102,6 +121,26 @@ export default function Layout({ children }) {
               </span>
             </div>
 
+            <button
+              type="button"
+              onClick={() => setShortcutsOpen(true)}
+              aria-label="Keyboard shortcuts"
+              title="Keyboard shortcuts (?)"
+              className="hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-lg border border-pending/25 text-xs font-mono text-pending hover:text-accent hover:border-accent/50 transition"
+            >
+              ?
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileOpen((v) => !v)}
+              aria-label="Toggle navigation menu"
+              aria-expanded={mobileOpen}
+              className="sm:hidden inline-flex h-9 w-9 items-center justify-center rounded-lg border border-pending/25 text-correct hover:border-accent/60"
+            >
+              ☰
+            </button>
+
             {isLoggedIn ? (
               <>
                 {!isGuest ? (
@@ -142,9 +181,37 @@ export default function Layout({ children }) {
             )}
           </div>
         </div>
+
+        {mobileOpen && (
+          <nav
+            aria-label="Mobile navigation"
+            className="sm:hidden border-t border-pending/15 bg-surface px-4 py-3 flex flex-col gap-2"
+          >
+            <NavLink to="/" end onClick={() => setMobileOpen(false)} className={navLinkClass}>
+              Arena
+            </NavLink>
+            <NavLink to="/leaderboard" onClick={() => setMobileOpen(false)} className={navLinkClass}>
+              Leaderboard
+            </NavLink>
+            <NavLink to="/practice" onClick={() => setMobileOpen(false)} className={navLinkClass}>
+              Practice
+            </NavLink>
+            {isLoggedIn && !isGuest && (
+              <NavLink to="/submit-text" onClick={() => setMobileOpen(false)} className={navLinkClass}>
+                Submit Text
+              </NavLink>
+            )}
+            {isAdmin && (
+              <NavLink to="/admin" onClick={() => setMobileOpen(false)} className={navLinkClass}>
+                Admin
+              </NavLink>
+            )}
+          </nav>
+        )}
       </header>
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">{children}</main>
+      <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       <Toast />
     </div>
   );
