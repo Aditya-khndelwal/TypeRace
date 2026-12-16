@@ -3,8 +3,9 @@ import Results from '../components/Results.jsx';
 import Track from '../components/Track.jsx';
 import TypingArea from '../components/TypingArea.jsx';
 import {
-  extractErrorMessage, fetchReplay, fetchTexts, fetchUserStats, submitPracticeResult,
+  extractErrorMessage, fetchReplay, fetchTexts, fetchUserStats, fetchWeakKeys, submitPracticeResult,
 } from '../api/client.js';
+import { buildWeakKeyDrill } from '../utils/weakKeyDrill.js';
 import { matchedPrefix, normalizeReplay, replayAt } from '../api/replay.js';
 import { useRaceSettings } from '../hooks/useRaceSettings.js';
 import { computeLocalReadout, useTyping } from '../hooks/useTyping.js';
@@ -25,6 +26,24 @@ function PracticeRun({ text, user, onRestart, focusOnMount, ghostSource, setGhos
 
   async function saveResult(keys) {
     if (savingRef.current) return;
+    if (!text._id || String(text._id).startsWith('drill-')) {
+      const elapsed = keys.length > 0 ? keys[keys.length - 1].t : 1000;
+      const local = computeLocalReadout({
+        cursorIndex: text.body.length,
+        correctKeystrokes: text.body.length,
+        totalKeystrokes: keys.length,
+        uncorrectedErrors: 0,
+        elapsedMs: elapsed,
+      });
+      setScore({
+        state: 'ready',
+        result: {
+          place: 1, netWpm: local.wpm, grossWpm: local.wpm, acc: local.accuracy,
+          timeMs: elapsed, verified: false, series: [],
+        },
+      });
+      return;
+    }
     savingRef.current = true;
     setScore({ state: 'loading' });
     try {
@@ -205,6 +224,32 @@ export default function Practice() {
   const [textId, setTextId] = useState('');
   const [run, setRun] = useState(0);
   const [ghostChoice, setGhostChoice] = useState(null);
+  const [drillText, setDrillText] = useState(null);
+  const [drillLoading, setDrillLoading] = useState(false);
+
+  const handleStartWeakDrill = async () => {
+    setDrillLoading(true);
+    try {
+      const data = await fetchWeakKeys();
+      const drill = buildWeakKeyDrill(data?.keys || []);
+      setDrillText({
+        _id: `drill-${Date.now()}`,
+        body: drill.text,
+        mode: 'DRILL',
+        targetKeys: drill.targetKeys,
+      });
+    } catch {
+      const drill = buildWeakKeyDrill([]);
+      setDrillText({
+        _id: `drill-${Date.now()}`,
+        body: drill.text,
+        mode: 'DRILL',
+        targetKeys: [],
+      });
+    } finally {
+      setDrillLoading(false);
+    }
+  };
   const [page, setPage] = useState(1);
   const [reload, setReload] = useState(0);
   const [catalog, setCatalog] = useState({ state: 'loading' });
@@ -243,7 +288,7 @@ export default function Practice() {
     };
   }, []);
 
-  const text = catalog.items?.find((item) => item._id === textId) ?? catalog.items?.[0];
+  const text = drillText || (catalog.items?.find((item) => item._id === textId) ?? catalog.items?.[0]);
   return (
     <div className="space-y-5">
       <header>
@@ -281,7 +326,24 @@ export default function Practice() {
             <button type="button" className={CONTROL} disabled={page === catalog.totalPages} onClick={() => setPage(page + 1)}>More texts</button>
           </div>
         )}
+        <button
+          type="button"
+          disabled={drillLoading}
+          onClick={() => (drillText ? setDrillText(null) : void handleStartWeakDrill())}
+          className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+            drillText
+              ? 'border-accent bg-accent/15 text-accent'
+              : 'border-pending/30 bg-background text-correct hover:border-accent/60'
+          }`}
+        >
+          {drillText ? 'Exit Weak-Key Drill' : drillLoading ? 'Building Drill...' : 'Train Weak Keys'}
+        </button>
       </div>
+      {drillText?.targetKeys?.length > 0 && (
+        <p className="text-xs font-mono text-accent">
+          Targeted keys: {drillText.targetKeys.map((k) => k.toUpperCase()).join(', ')}
+        </p>
+      )}
       {catalog.state === 'loading' && <Feedback state="loading">Loading practice texts…</Feedback>}
       {catalog.state === 'error' && (
         <div role="alert" className="space-y-2 text-error">
