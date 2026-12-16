@@ -39,6 +39,7 @@ export default function RaceRoom({
   const [raceStartPerf, setRaceStartPerf] = useState(null);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [nextRaceInSec, setNextRaceInSec] = useState(null);
+  const [reducedMotion, setReducedMotion] = useState(false);
 
   const currentUserId = currentUser?.id || currentUser?._id || currentUser?.userId || null;
   const isGuest = Boolean(currentUser?.isGuest);
@@ -156,18 +157,50 @@ export default function RaceRoom({
     elapsedMs,
   });
 
+  const progressPct = race.text
+    ? Math.min(100, Math.round((state.cursorIndex / Math.max(1, race.text.length)) * 100))
+    : 0;
+
+  const modeTitle =
+    race.mode === 'CODE'
+      ? 'CODE SNIPPETS'
+      : race.mode === 'HINGLISH'
+        ? 'HINGLISH'
+        : race.mode === 'NUMBERS'
+          ? 'NUMBERS'
+          : 'ENGLISH QUOTES';
+
   return (
-    <main className="min-h-screen bg-background text-correct p-4 sm:p-8">
-      <div className="mx-auto max-w-4xl space-y-6">
+    <main className="min-h-screen bg-background text-correct py-2">
+      <div className="mx-auto max-w-6xl space-y-5">
         <header className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-accent">Race Arena</h1>
-            <p className="text-xs text-pending">
-              Status: <span className="font-mono text-correct">{race.status}</span> ·{' '}
-              {race.synced ? `Clock synced (${Math.round(race.rtt)} ms RTT)` : 'Syncing clock...'}
-            </p>
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-pending">
+              <span className="inline-flex items-center gap-1.5 rounded bg-error/15 px-2 py-0.5 text-error font-bold">
+                <span className="h-1.5 w-1.5 rounded-full bg-error animate-pulse" />
+                {race.status}
+              </span>
+              <span>Room {race.code || roomId}</span>
+              <span>·</span>
+              <span>
+                {race.synced ? `${Math.round(race.rtt)} ms RTT` : 'Syncing clock...'}
+              </span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-black italic tracking-tight uppercase">
+              <span className="text-correct">{modeTitle.split(' ')[0]} </span>
+              <span className="text-accent">{modeTitle.split(' ').slice(1).join(' ') || 'ARENA'}</span>
+            </h1>
           </div>
+
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setReducedMotion((v) => !v)}
+              aria-pressed={reducedMotion}
+              className="rounded-lg bg-surface border border-pending/25 px-3 py-1.5 text-xs text-correct hover:border-accent/60 transition"
+            >
+              Reduced motion: {reducedMotion ? 'On' : 'Off'}
+            </button>
             <select
               aria-label="Theme"
               value={theme}
@@ -198,16 +231,13 @@ export default function RaceRoom({
             >
               Sound: {sound ? 'On' : 'Off'}
             </button>
-            {isRunning && (
-              <div className="flex items-center gap-4 rounded-xl bg-surface px-4 py-2 border border-pending/20 font-mono text-sm">
-                <span>
-                  Live: <strong className="text-accent">{readout.wpm} WPM</strong>
-                </span>
-                <span>
-                  Acc: <strong className="text-correct">{readout.accuracy}%</strong>
-                </span>
-              </div>
-            )}
+            <button
+              type="button"
+              onClick={handleLeave}
+              className="rounded-lg bg-surface border border-pending/25 px-3 py-1.5 text-xs font-medium text-correct hover:border-error/60 transition"
+            >
+              Leave ↗
+            </button>
           </div>
         </header>
 
@@ -220,7 +250,12 @@ export default function RaceRoom({
           </div>
         )}
 
-        <Track racers={race.racers} currentUserId={currentUserId} />
+        <Track
+          racers={race.racers}
+          currentUserId={currentUserId}
+          reducedMotion={reducedMotion}
+          status={race.status}
+        />
 
         {race.status === 'WAITING' && (
           <WaitingRoom
@@ -245,18 +280,57 @@ export default function RaceRoom({
         />
 
         {(race.status === 'COUNTDOWN' || race.status === 'RUNNING') && (
-          <TypingArea
-            ref={typingRef}
-            text={race.text || 'Get ready... text reveals at GO'}
-            charStates={race.text ? state.charStates : []}
-            cursorIndex={race.text ? state.cursorIndex : 0}
-            fontSize={fontSize}
-            disabled={!isRunning || !race.text || done}
-            onKeyDown={handleKeyDown}
-            onPaste={handlePaste}
-            onCompositionStart={handleCompositionStart}
-            onCompositionEnd={handleCompositionEnd}
-          />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            <div className="lg:col-span-9 rounded-xl bg-surface border border-pending/20 p-4 space-y-3">
+              <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-pending">
+                <span>Type the passage</span>
+                <span>
+                  {state.cursorIndex} / {race.text ? race.text.length : 0} chars
+                </span>
+              </div>
+              <TypingArea
+                ref={typingRef}
+                text={race.text || 'Get ready... text reveals at GO'}
+                charStates={race.text ? state.charStates : []}
+                cursorIndex={race.text ? state.cursorIndex : 0}
+                fontSize={fontSize}
+                disabled={!isRunning || !race.text || done}
+                onKeyDown={handleKeyDown}
+                onPaste={handlePaste}
+                onCompositionStart={handleCompositionStart}
+                onCompositionEnd={handleCompositionEnd}
+              />
+            </div>
+
+            <aside className="lg:col-span-3 rounded-xl bg-surface border border-pending/20 p-4 flex flex-col justify-between space-y-4 font-mono">
+              <div>
+                <div className="text-[11px] uppercase tracking-wider text-pending">Live WPM</div>
+                <div className="text-4xl font-black italic text-accent mt-1">{readout.wpm}</div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] text-pending">
+                  <span>PROGRESS</span>
+                  <span className="text-correct">{progressPct}%</span>
+                </div>
+                <div className="grid grid-cols-10 gap-1">
+                  {Array.from({ length: 10 }, (_, i) => (
+                    <span
+                      key={i}
+                      className={`h-2.5 rounded-sm ${
+                        progressPct >= (i + 1) * 10 ? 'bg-accent' : 'bg-background border border-pending/20'
+                      }`}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between text-xs pt-2 border-t border-pending/15">
+                <span className="text-pending">ACCURACY</span>
+                <span className="font-bold text-correct">{readout.accuracy}%</span>
+              </div>
+            </aside>
+          </div>
         )}
 
         {race.status === 'FINISHED' && (

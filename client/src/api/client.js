@@ -51,6 +51,16 @@ export async function getRoomInfo(code) {
   return res.data.data;
 }
 
+export async function fetchRoomMetrics() {
+  const res = await api.get('/rooms/metrics');
+  return res.data.data;
+}
+
+export async function fetchHealth() {
+  const res = await api.get('/health');
+  return res.data.data;
+}
+
 export async function fetchTexts({ mode, page = 1, limit = 20, search = '' } = {}) {
   const params = { page, limit };
   if (mode) params.mode = mode;
